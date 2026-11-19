@@ -117,4 +117,18 @@ class UsersPasswordEmailCommandTest extends TestCase
         $user = $UsersTable->get($userIdTarget);
         $this->assertSame('token-3', $user->token);
     }
+
+    /**
+     * An unknown user is a console error, not an exception.
+     *
+     * @return void
+     */
+    public function testExecuteUnknownUser(): void
+    {
+        $this->exec('cake_d_c/users.users password_email nobody');
+
+        $this->assertExitError();
+        $this->assertErrorContains('User not found');
+        $this->assertNoMailSent();
+    }
 }
