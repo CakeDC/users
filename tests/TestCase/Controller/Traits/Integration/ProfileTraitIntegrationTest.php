@@ -76,4 +76,27 @@ class ProfileTraitIntegrationTest extends TestCase
         $this->assertRedirect('/profile');
         $this->assertFlashMessage('Password has been changed successfully');
     }
+
+    /**
+     * Test the full name of another user's profile is escaped
+     *
+     * @return void
+     */
+    public function testProfileOfOtherUserEscapesFullName()
+    {
+        $usersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $otherUser = $usersTable->get('00000000-0000-0000-0000-000000000002');
+        $otherUser->first_name = '<b id="marker">first</b>';
+        $otherUser->last_name = 'last & <i>2</i>';
+        $usersTable->saveOrFail($otherUser);
+
+        $user = $usersTable->get('00000000-0000-0000-0000-000000000001');
+        $this->session(['Auth' => $user]);
+        $this->get('/profile/00000000-0000-0000-0000-000000000002');
+        $this->assertResponseOk();
+        $this->assertResponseContains(
+            '<span class="full_name">&lt;b id=&quot;marker&quot;&gt;first&lt;/b&gt; last &amp; &lt;i&gt;2&lt;/i&gt;</span>',
+        );
+        $this->assertResponseNotContains('<b id="marker">');
+    }
 }
