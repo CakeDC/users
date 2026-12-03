@@ -11,7 +11,7 @@
 
 ?>
 <p>
-    <?= __d('cake_d_c/users', "Hi {0}", $user->first_name ?? ($user->username ?? '')) ?>,
+    <?= __d('cake_d_c/users', "Hi {0}", h($user->first_name ?? ($user->username ?? ''))) ?>,
 </p>
 <p>
     <strong><?= __d('cake_d_c/users', 'Your one-time login token is: {0}. Please click {1} to login.', $token, $this->Html->link(__d('cake_d_c/users', 'here'), $loginLink)) ?></strong>

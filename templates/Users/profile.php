@@ -19,7 +19,7 @@
         $this->Html->tag(
             'span',
             __d('cake_d_c/users', '{0} {1}', $user->first_name, $user->last_name),
-            ['class' => 'full_name']
+            ['class' => 'full_name', 'escape' => true]
         )
         ?>
     </h3>
