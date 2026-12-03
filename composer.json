@@ -32,7 +32,8 @@
         "cakedc/auth": "dev-14.next-cake6",
         "cakephp/authentication": "5.x-dev",
         "cakephp/authorization": "4.x-dev",
-        "cakephp/cakephp": "6.x-dev"
+        "cakephp/cakephp": "6.x-dev",
+        "laminas/laminas-diactoros": "^3.0"
     },
     "require-dev": {
         "cakephp/cakephp-codesniffer": "6.x-dev",
@@ -49,7 +50,10 @@
         "phpunit/phpunit": "^12.0 | ^13.0",
         "robthree/twofactorauth": "^3.0 || ^2.0",
         "thenetworg/oauth2-azure": "^2.1",
-        "web-auth/webauthn-lib": "^5.3"
+        "web-auth/webauthn-lib": "^5.3.13"
+    },
+    "conflict": {
+        "web-auth/webauthn-lib": "<5.3.13"
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
