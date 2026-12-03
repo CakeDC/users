@@ -11,7 +11,7 @@
 ?>
 
 <p>
-    <?= __d('cake_d_c/users', "Hi {0}", $user['first_name']) ?>,
+    <?= __d('cake_d_c/users', "Hi {0}", h($user['first_name'])) ?>,
 </p>
 <p>
     <strong><?php

@@ -76,4 +76,31 @@ class ProfileTraitIntegrationTest extends TestCase
         $this->assertRedirect(BASE_TEST_PATH . '/profile');
         $this->assertFlashMessage('Password has been changed successfully');
     }
+
+    /**
+     * The full name is escaped on the profile page.
+     *
+     * CakePHP 6: requesting /profile/<id> hits a pre-existing mixed
+     * $id/ControllerFactory issue on this branch, so this exercises the same
+     * template sink with the logged-in user. The cross-user path is covered
+     * when the 18.x routing integration is fixed.
+     *
+     * @return void
+     */
+    public function testProfileEscapesFullName()
+    {
+        $usersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $user = $usersTable->get('00000000-0000-0000-0000-000000000001');
+        $user->first_name = '<b id="marker">first</b>';
+        $user->last_name = 'last & <i>2</i>';
+        $usersTable->saveOrFail($user);
+
+        $this->session(['Auth' => $user]);
+        $this->get('/profile');
+        $this->assertResponseOk();
+        $this->assertResponseContains(
+            '<span class="full_name">&lt;b id=&quot;marker&quot;&gt;first&lt;/b&gt; last &amp; &lt;i&gt;2&lt;/i&gt;</span>',
+        );
+        $this->assertResponseNotContains('<b id="marker">');
+    }
 }
