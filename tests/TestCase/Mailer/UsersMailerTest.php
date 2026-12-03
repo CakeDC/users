@@ -14,6 +14,7 @@ namespace CakeDC\Users\Test\TestCase\Email;
 
 use Cake\Mailer\Message;
 use Cake\ORM\TableRegistry;
+use Cake\Routing\Router;
 use Cake\TestSuite\TestCase;
 use CakeDC\Users\Mailer\UsersMailer;
 use CakeDC\Users\Model\Entity\User;
@@ -162,6 +163,44 @@ class UsersMailerTest extends TestCase
         $this->assertSame(Message::MESSAGE_BOTH, $this->UsersMailer->getEmailFormat());
         $this->assertSame($expectedViewVars, $this->UsersMailer->viewBuilder()->getVars());
         $this->assertSame('CakeDC/Users.resetPassword', $this->UsersMailer->viewBuilder()->getTemplate());
+    }
+
+    /**
+     * The first name is user input (register form, social profile), so the HTML
+     * part of every mail must print it as text.
+     *
+     * @return void
+     */
+    public function testHtmlEmailsEscapeFirstName()
+    {
+        $builder = Router::createRouteBuilder('/');
+        $builder->plugin('CakeDC/Users', ['path' => '/users'], function ($routes) {
+            $routes->fallbacks();
+        });
+        $firstName = '<a href="https://example.com">Name</a>';
+        $escaped = '&lt;a href=&quot;https://example.com&quot;&gt;Name&lt;/a&gt;';
+        $table = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $social = TableRegistry::getTableLocator()->get('CakeDC/Users.SocialAccounts')
+            ->get('00000000-0000-0000-0000-000000000001', contain: ['Users']);
+        $social->user->first_name = $firstName;
+        $cases = [
+            'validation' => [$table->newEntity([
+                'first_name' => $firstName, 'email' => 'test@example.com', 'token' => '12345678',
+            ])],
+            'resetPassword' => [$table->newEntity([
+                'first_name' => $firstName, 'email' => 'test@example.com', 'token' => '12345',
+            ])],
+            'socialAccountValidation' => [$social->user, $social],
+            'sendToken' => [$social->user, '123456'],
+        ];
+        foreach ($cases as $action => $args) {
+            $mailer = new UsersMailer();
+            $this->invokeMethod($mailer, $action, $args);
+            $mailer->render();
+            $html = $mailer->getMessage()->getBodyHtml();
+            $this->assertStringContainsString('Hi ' . $escaped, $html, $action);
+            $this->assertStringNotContainsString($firstName, $html, $action);
+        }
     }
 
     /**
