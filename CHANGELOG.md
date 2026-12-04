@@ -3,6 +3,8 @@ Changelog
 Releases for CakePHP 5
 -------------
 * 16.1.0
+  * Escape user names in the profile page and the HTML account emails
+  * Apps overriding those templates should apply the same escaping
   * Upgrade to web-auth/webauthn-lib 5.3.13 or higher to fix its security advisories; older versions conflict
   * Declare PHP 8.2, already required by CakePHP 5.3
   * Webauthn API change for apps that extend `CakeDC\Users\Webauthn` classes: they use `Webauthn\CredentialRecord` instead of `Webauthn\PublicKeyCredentialSource` (see the 16.0 to 16.1 migration guide)
