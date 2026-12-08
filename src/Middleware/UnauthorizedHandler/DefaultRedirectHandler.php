@@ -126,7 +126,7 @@ class DefaultRedirectHandler extends CakeRedirectHandler
         }
 
         return $message + [
-            'message' => __d('cake_d_c/users', 'You are not authorized to access that location.') . $unauthorizedUrl,
+            'message' => __d('cake_d_c/users', 'You are not authorized to access that location.') . ' ' . $unauthorizedUrl,
             'key' => 'flash',
             'element' => 'flash/error',
             'params' => [],
