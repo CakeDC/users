@@ -74,7 +74,7 @@ class AjaxIntegrationTest extends TestCase
 
         $this->assertResponseCode(200);
         $this->assertContentType('application/json');
-        $body = json_decode((string)$this->_response->getBody(), true);
+        $body = json_decode($this->getBodyAsString(), true);
         $this->assertTrue($body['success']);
         $this->assertArrayHasKey('redirect', $body);
     }
@@ -100,7 +100,7 @@ class AjaxIntegrationTest extends TestCase
 
         $this->assertResponseCode(401);
         $this->assertContentType('application/json');
-        $body = json_decode((string)$this->_response->getBody(), true);
+        $body = json_decode($this->getBodyAsString(), true);
         $this->assertFalse($body['success']);
         $this->assertNotEmpty($body['error']);
     }
@@ -137,7 +137,7 @@ class AjaxIntegrationTest extends TestCase
 
         $this->assertResponseCode(422);
         $this->assertContentType('application/json');
-        $body = json_decode((string)$this->_response->getBody(), true);
+        $body = json_decode($this->getBodyAsString(), true);
         $this->assertFalse($body['success']);
         $this->assertNotEmpty($body['errors']);
     }
@@ -155,7 +155,7 @@ class AjaxIntegrationTest extends TestCase
 
         $this->assertResponseOk();
         $this->assertContentType('application/json');
-        $raw = (string)$this->_response->getBody();
+        $raw = $this->getBodyAsString();
 
         // Positive: the user IS serialized at the top level (no data envelope).
         $body = json_decode($raw, true);
@@ -227,7 +227,7 @@ class AjaxIntegrationTest extends TestCase
         $this->configRequest(['headers' => ['Accept' => 'application/json']]);
         $this->post('/login', ['username' => 'user-2', 'password' => 'wrong-password']);
 
-        $body = json_decode((string)$this->_response->getBody(), true);
+        $body = json_decode($this->getBodyAsString(), true);
         $this->assertSame('error', $body['flash']['type']);
         $this->assertNotEmpty($body['flash']['message']);
     }
@@ -244,7 +244,7 @@ class AjaxIntegrationTest extends TestCase
 
         $this->assertResponseCode(200);
         $this->assertContentType('application/json');
-        $body = json_decode((string)$this->_response->getBody(), true);
+        $body = json_decode($this->getBodyAsString(), true);
         $this->assertFalse($body['success']);
         $this->assertNotEmpty($body['error']);
         $this->assertSame('error', $body['flash']['type']);
