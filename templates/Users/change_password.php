@@ -6,7 +6,10 @@
 <div class="users form">
     <?= $this->Flash->render('auth') ?>
     <?= $this->Form->create($user, ($ajaxEnabled ?? false) ? [
-        'hx-post' => $this->Url->build(['action' => 'changePassword']),
+        // Keep the pass args so a superuser posts back to /change-password/{id}.
+        'hx-post' => $this->Url->build(
+            ['action' => 'changePassword'] + (array)$this->getRequest()->getParam('pass'),
+        ),
         'hx-target' => '#ajax-login-container',
         'hx-swap' => 'innerHTML',
     ] : []) ?>

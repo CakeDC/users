@@ -191,6 +191,25 @@ class AjaxIntegrationTest extends TestCase
         $this->assertResponseContains('hx-target="#ajax-login-container"');
     }
 
+    public function testHtmxChangePasswordFormKeepsTargetUserId(): void
+    {
+        // A superuser changing another user's password must post back to the
+        // same /change-password/{id} URL, not to their own change-password.
+        $this->enableAjax();
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function () {
+            Configure::write('Users.Superuser.allowedToChangePasswords', true);
+        });
+        $superuser = TableRegistry::getTableLocator()
+            ->get('CakeDC/Users.Users')
+            ->get('00000000-0000-0000-0000-000000000002');
+        $this->session(['Auth' => $superuser]);
+
+        $this->get('/users/change-password/00000000-0000-0000-0000-000000000005');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('hx-post="/users/change-password/00000000-0000-0000-0000-000000000005"');
+    }
+
     public function testHtmxAttributesAbsentWhenDisabled(): void
     {
         // Ajax disabled (default): the form must be unchanged.
