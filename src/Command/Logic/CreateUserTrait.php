@@ -38,6 +38,10 @@ trait CreateUserTrait
                 'password' => ['short' => 'p', 'help' => 'The password for the new user'],
                 'email' => ['short' => 'e', 'help' => 'The email for the new user'],
                 'role' => ['short' => 'r', 'help' => 'The role for the new user'],
+                'data' => [
+                    'multiple' => true,
+                    'help' => 'Extra field for the new user as field=value, can be repeated',
+                ],
             ]);
     }
 
@@ -76,6 +80,7 @@ trait CreateUserTrait
             'password' => $password,
             'active' => 1,
         ];
+        $user += $this->parseDataOption();
 
         $userEntity = $UsersTable->newEntity($user);
         $userEntity->is_superuser = empty($template['is_superuser']) ?
@@ -101,6 +106,31 @@ trait CreateUserTrait
                 $this->io->out(__d('cake_d_c/users', 'Field: {0} Error: {1}', $field, implode(',', $error)));
             });
         }
+    }
+
+    /**
+     * Parses the `--data field=value` options into extra user fields.
+     *
+     * Aborts the command on malformed entries and on fields managed by the command.
+     *
+     * @return array<string, string>
+     */
+    protected function parseDataOption(): array
+    {
+        $reserved = ['id', 'username', 'email', 'password', 'role', 'is_superuser', 'active'];
+        $data = [];
+        foreach ((array)$this->args->getArrayOption('data') as $entry) {
+            [$field, $value] = explode('=', $entry, 2) + [1 => null];
+            if ($field === '' || $value === null) {
+                $this->io->abort(__d('cake_d_c/users', 'Invalid --data value "{0}", use field=value', $entry));
+            }
+            if (in_array($field, $reserved, true)) {
+                $this->io->abort(__d('cake_d_c/users', 'Field "{0}" cannot be set with --data', $field));
+            }
+            $data[$field] = $value;
+        }
+
+        return $data;
     }
 
     /**

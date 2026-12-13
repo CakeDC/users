@@ -48,6 +48,20 @@ bin/cake users add_user --username=my.new.user --email=some.email.user@example.c
 ```
 **Please use a strong password.**
 
+### Extra fields
+
+Both `add_superuser` and `add_user` accept `--data field=value`, which can be repeated, to set
+other fields of the new user, for example the ones your users table requires:
+
+```
+bin/cake users add_user --username=my.new.user --data first_name=John --data last_name=Doe
+```
+
+The value is everything after the first `=`, so it can contain `=` or be empty. The table validation
+and rules apply as usual. Fields that are not accessible in the User entity, or that are not columns of
+the table, are ignored. `id`, `username`, `email`, `password`, `role`, `is_superuser` and `active`
+cannot be set with `--data`.
+
 change_api_token
 ----------------
 Change the api token for a specific user:

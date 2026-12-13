@@ -70,4 +70,43 @@ class UsersAddSuperuserCommandTest extends TestCase
         $this->assertOutputRegExp('/Role: ' . UsersTable::ROLE_ADMIN . '/');
         $this->assertOutputRegExp('/Password: [a-z0-9]{32}$/');
     }
+
+    /**
+     * Extra fields passed with --data are saved
+     *
+     * @return void
+     */
+    public function testExecuteWithData(): void
+    {
+        $this->exec('cake_d_c/users.users add_superuser --username=data.admin --data first_name=John --data last_name=Doe');
+        $this->assertExitSuccess();
+        $this->assertOutputRegExp('/^Superuser added:/');
+        /**
+         * @var \CakeDC\Users\Model\Entity\User $user
+         */
+        $user = TableRegistry::getTableLocator()->get('CakeDC/Users.Users')
+            ->find()
+            ->where(['username' => 'data.admin'])
+            ->firstOrFail();
+        $this->assertSame('John', $user->first_name);
+        $this->assertSame('Doe', $user->last_name);
+        $this->assertTrue($user->is_superuser);
+        $this->assertSame(UsersTable::ROLE_ADMIN, $user->role);
+    }
+
+    /**
+     * Fields managed by the command cannot be set with --data
+     *
+     * @return void
+     */
+    public function testExecuteWithReservedDataField(): void
+    {
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $count = $UsersTable->find()->count();
+
+        $this->exec('cake_d_c/users.users add_superuser --data role=admin');
+        $this->assertExitError();
+        $this->assertErrorContains('Field "role" cannot be set with --data');
+        $this->assertSame($count, $UsersTable->find()->count());
+    }
 }

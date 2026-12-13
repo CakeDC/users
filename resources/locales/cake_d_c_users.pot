@@ -58,6 +58,14 @@ msgstr ""
 msgid "Field: {0} Error: {1}"
 msgstr ""
 
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:125
+msgid "Invalid --data value \"{0}\", use field=value"
+msgstr ""
+
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:128
+msgid "Field \"{0}\" cannot be set with --data"
+msgstr ""
+
 #: ./vendor/cakedc/users/src/Command/Logic/UpdateUserTrait.php:29
 msgid "The user was not found."
 msgstr ""

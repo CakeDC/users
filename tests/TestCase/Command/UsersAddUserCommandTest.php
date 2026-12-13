@@ -8,6 +8,7 @@ use Cake\Core\Configure;
 use Cake\Event\EventManager;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * CakeDC\Users\Command\UsersAddUserCommand Test Case
@@ -135,5 +136,103 @@ class UsersAddUserCommandTest extends TestCase
         //Correct password?
         $passwordHasher = $user->getPasswordHasher();
         $this->assertTrue($passwordHasher->check('12345', $user->get('password')));
+    }
+
+    /**
+     * Extra fields passed with --data are saved
+     *
+     * @return void
+     */
+    public function testExecuteWithData(): void
+    {
+        $this->exec('cake_d_c/users.users add_user --username=data.user --data first_name=John --data last_name=Doe');
+        $this->assertExitSuccess();
+        $this->assertOutputRegExp('/^User added:/');
+        /**
+         * @var \CakeDC\Users\Model\Entity\User $user
+         */
+        $user = TableRegistry::getTableLocator()->get('CakeDC/Users.Users')
+            ->find()
+            ->where(['username' => 'data.user'])
+            ->firstOrFail();
+        $this->assertSame('John', $user->first_name);
+        $this->assertSame('Doe', $user->last_name);
+    }
+
+    /**
+     * Only the first "=" splits field and value, and the value can be empty
+     *
+     * @return void
+     */
+    public function testExecuteWithDataEqualsSignAndEmptyValue(): void
+    {
+        $this->exec('cake_d_c/users.users add_user --username=data.user --data first_name=a=b= --data last_name=');
+        $this->assertExitSuccess();
+        /**
+         * @var \CakeDC\Users\Model\Entity\User $user
+         */
+        $user = TableRegistry::getTableLocator()->get('CakeDC/Users.Users')
+            ->find()
+            ->where(['username' => 'data.user'])
+            ->firstOrFail();
+        $this->assertSame('a=b=', $user->first_name);
+        $this->assertSame('', (string)$user->last_name);
+    }
+
+    /**
+     * Entries without "=" or without field name abort the command
+     *
+     * @param string $entry --data value
+     * @return void
+     */
+    #[DataProvider('invalidDataProvider')]
+    public function testExecuteWithInvalidData(string $entry): void
+    {
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $count = $UsersTable->find()->count();
+
+        $this->exec('cake_d_c/users.users add_user --username=data.user --data ' . $entry);
+        $this->assertExitError();
+        $this->assertErrorContains('Invalid --data value "' . $entry . '", use field=value');
+        $this->assertSame($count, $UsersTable->find()->count());
+    }
+
+    /**
+     * @return array
+     */
+    public static function invalidDataProvider(): array
+    {
+        return [
+            'no equals sign' => ['foo'],
+            'empty field name' => ['=foo'],
+        ];
+    }
+
+    /**
+     * Fields managed by the command cannot be set with --data
+     *
+     * @param string $field field name
+     * @return void
+     */
+    #[DataProvider('reservedFieldProvider')]
+    public function testExecuteWithReservedDataField(string $field): void
+    {
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $count = $UsersTable->find()->count();
+
+        $this->exec('cake_d_c/users.users add_user --username=data.user --data ' . $field . '=admin');
+        $this->assertExitError();
+        $this->assertErrorContains('Field "' . $field . '" cannot be set with --data');
+        $this->assertSame($count, $UsersTable->find()->count());
+    }
+
+    /**
+     * @return array
+     */
+    public static function reservedFieldProvider(): array
+    {
+        $fields = ['id', 'username', 'email', 'password', 'role', 'is_superuser', 'active'];
+
+        return array_combine($fields, array_map(fn(string $field): array => [$field], $fields));
     }
 }
