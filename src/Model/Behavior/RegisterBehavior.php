@@ -212,7 +212,36 @@ class RegisterBehavior extends BaseTokenBehavior
             $validator = $this->emailValidator($validator, $validateEmail);
         }
 
-        return $validator;
+        return $this->reservedUsernameValidator($validator);
+    }
+
+    /**
+     * Checks if a username is listed in Users.Registration.reservedUsernames,
+     * ignoring case and surrounding spaces
+     *
+     * @param string $username Username to check
+     * @return bool
+     */
+    public function isReservedUsername(string $username): bool
+    {
+        $normalize = fn(string $name): string => mb_strtolower(trim($name));
+        $reserved = array_map($normalize, (array)Configure::read('Users.Registration.reservedUsernames'));
+
+        return in_array($normalize($username), $reserved, true);
+    }
+
+    /**
+     * Reserved username validator
+     *
+     * @param \Cake\Validation\Validator $validator Validator instance.
+     * @return \Cake\Validation\Validator
+     */
+    protected function reservedUsernameValidator(Validator $validator): Validator
+    {
+        return $validator->add('username', 'reservedUsername', [
+            'rule' => fn(mixed $value): bool => !is_string($value) || !$this->isReservedUsername($value),
+            'message' => __d('cake_d_c/users', 'This username is not allowed'),
+        ]);
     }
 
     /**

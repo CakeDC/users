@@ -25,6 +25,7 @@ use CakeDC\Users\Exception\TokenExpiredException;
 use CakeDC\Users\Exception\UserNotFoundException;
 use CakeDC\Users\Model\Behavior\RegisterBehavior;
 use DateTime;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Test Case
@@ -384,5 +385,110 @@ class RegisterBehaviorTest extends TestCase
         $this->Behavior->buildValidator($event, $validator, 'custom');
         $this->assertSame($validator, $event->getResult());
         $this->assertArrayNotHasKey('valid_email', $validator->field('email')->rules());
+    }
+
+    /**
+     * A reserved username can't be registered, ignoring case and surrounding spaces
+     *
+     * @return void
+     */
+    #[DataProvider('providerReservedUsernames')]
+    public function testRegisterReservedUsername(string $username)
+    {
+        Configure::write('Users.Registration.reservedUsernames', ['admin', ' Root ', 'ñandú']);
+        $user = $this->Table->newEmptyEntity();
+        $result = $this->Table->getBehavior('Register')->register(
+            $user,
+            $this->registerData($username),
+            ['token_expiration' => 3600, 'validate_email' => 0],
+        );
+
+        $this->assertFalse($result);
+        $this->assertSame(
+            ['reservedUsername' => 'This username is not allowed'],
+            $user->getError('username'),
+        );
+    }
+
+    /**
+     * Provider for testRegisterReservedUsername
+     *
+     * @return array
+     */
+    public static function providerReservedUsernames(): array
+    {
+        return [
+            ['admin'],
+            ['Admin'],
+            [' ADMIN '],
+            ['root'],
+            ['ÑANDÚ'],
+        ];
+    }
+
+    /**
+     * Usernames not in the reserved list, including partial matches, are accepted
+     *
+     * @return void
+     */
+    public function testRegisterNotReservedUsername()
+    {
+        Configure::write('Users.Registration.reservedUsernames', ['admin']);
+        $result = $this->Table->getBehavior('Register')->register(
+            $this->Table->newEmptyEntity(),
+            $this->registerData('administrator'),
+            ['token_expiration' => 3600, 'validate_email' => 0],
+        );
+
+        $this->assertNotEmpty($result);
+        $this->assertSame('administrator', $result->username);
+    }
+
+    /**
+     * With no reserved usernames configured nothing is rejected
+     *
+     * @return void
+     */
+    public function testRegisterWithoutReservedUsernames()
+    {
+        Configure::write('Users.Registration.reservedUsernames', []);
+        $result = $this->Table->getBehavior('Register')->register(
+            $this->Table->newEmptyEntity(),
+            $this->registerData('admin'),
+            ['token_expiration' => 3600, 'validate_email' => 0],
+        );
+
+        $this->assertNotEmpty($result);
+        $this->assertSame('admin', $result->username);
+    }
+
+    /**
+     * The default validation, used by administration and commands, allows reserved usernames
+     *
+     * @return void
+     */
+    public function testDefaultValidationAllowsReservedUsername()
+    {
+        Configure::write('Users.Registration.reservedUsernames', ['admin']);
+        $user = $this->Table->newEntity($this->registerData('admin'));
+
+        $this->assertSame([], $user->getError('username'));
+    }
+
+    /**
+     * Data to register a user
+     *
+     * @param string $username Username
+     * @return array
+     */
+    protected function registerData(string $username): array
+    {
+        return [
+            'username' => $username,
+            'password' => 'password',
+            'password_confirm' => 'password',
+            'email' => 'reserved@example.com',
+            'tos' => 1,
+        ];
     }
 }

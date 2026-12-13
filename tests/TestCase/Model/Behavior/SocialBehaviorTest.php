@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace CakeDC\Users\Test\TestCase\Model\Behavior;
 
+use Cake\Core\Configure;
 use Cake\TestSuite\TestCase;
 use CakeDC\Users\Exception\AccountNotActiveException;
 use CakeDC\Users\Exception\MissingEmailException;
@@ -444,6 +445,54 @@ class SocialBehaviorTest extends TestCase
         $this->assertSame($userId, $account->user_id);
         $this->assertFalse($account->active);
         $this->assertSame(UsersTable::ROLE_ADMIN, $table->get($userId)->role);
+    }
+
+    /**
+     * Social signup never creates a user with a reserved username
+     */
+    #[DataProvider('providerReservedSocialUsername')]
+    public function testSocialLoginReservedUsername(array $reserved, ?string $username, string $expected)
+    {
+        Configure::write('Users.Registration.reservedUsernames', $reserved);
+        $table = $this->getTableLocator()->get('ReservedUsers', [
+            'className' => 'CakeDC/Users.Users',
+            'table' => 'users',
+        ]);
+        $data = [
+            'id' => 'reference-reserved',
+            'provider' => 'Google',
+            'email' => 'Admin@example.com',
+            'username' => $username,
+            'full_name' => 'Full name',
+            'link' => 'google-link',
+            'validated' => true,
+            'credentials' => ['token' => 'token'],
+            'raw' => [],
+        ];
+
+        try {
+            $table->getBehavior('Social')->socialLogin($data, ['use_email' => true]);
+        } catch (UserNotActiveException|AccountNotActiveException) {
+            // Activation is not relevant here
+        }
+
+        $user = $table->find()->where(['email' => 'Admin@example.com'])->firstOrFail();
+        $this->assertSame($expected, $user->username);
+    }
+
+    /**
+     * Provider for testSocialLoginReservedUsername
+     */
+    public static function providerReservedSocialUsername(): array
+    {
+        return [
+            'from email' => [['admin'], null, 'Admin1'],
+            'from provider' => [['admin'], 'admin', 'admin1'],
+            'suffixed name also reserved' => [['admin', 'admin1'], null, 'Admin2'],
+            'nothing reserved' => [[], 'someone', 'someone'],
+            // user-1 exists, so the unique name would be user-10
+            'unique name is reserved' => [['user-10'], 'user-1', 'user-11'],
+        ];
     }
 
     /**

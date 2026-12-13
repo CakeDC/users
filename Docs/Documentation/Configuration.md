@@ -129,6 +129,10 @@ NOTE: SOME keys were hidden in this doc page, please refer to `vendor/cakedc/use
             'ensureActive' => false,
             // default role name used in registration
             'defaultRole' => 'user',
+            // usernames that can't be chosen on registration (case insensitive), e.g. ['admin', 'root']
+            // the list is empty by default; any list of offensive words must be provided by your application
+            // social signups get a numeric suffix instead (admin becomes admin1)
+            'reservedUsernames' => [],
              // show verbose error to users
             'showVerboseError' => false,
         ],

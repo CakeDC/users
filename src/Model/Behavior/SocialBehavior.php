@@ -214,7 +214,7 @@ class SocialBehavior extends BaseTokenBehavior
                 }
             }
 
-            $userData['username'] = $this->generateUniqueUsername($userData['username']);
+            $userData['username'] = $this->generateAllowedUsername($userData['username']);
             if ($useEmail) {
                 $userData['email'] = $data['email'] ?? null;
                 if (empty($dataValidated)) {
@@ -251,6 +251,46 @@ class SocialBehavior extends BaseTokenBehavior
         $user['social_accounts'] = [$socialAccount];
 
         return $user;
+    }
+
+    /**
+     * Generates a unique username that is not reserved, adding a numeric suffix when needed
+     *
+     * @param string $username username data.
+     * @return string
+     */
+    protected function generateAllowedUsername(string $username): string
+    {
+        $candidate = $username;
+        $suffix = 0;
+        while (true) {
+            if (!$this->isReservedUsername($candidate)) {
+                $unique = $this->generateUniqueUsername($candidate);
+                // the suffix added to make it unique could turn it into a reserved one
+                if (!$this->isReservedUsername($unique)) {
+                    return $unique;
+                }
+            }
+            $candidate = $username . ++$suffix;
+        }
+    }
+
+    /**
+     * Checks the reserved usernames, when the Register behavior is loaded
+     *
+     * @param string $username username data.
+     * @return bool
+     */
+    protected function isReservedUsername(string $username): bool
+    {
+        if (!$this->table->hasBehavior('Register')) {
+            return false;
+        }
+
+        /** @var \CakeDC\Users\Model\Behavior\RegisterBehavior $register */
+        $register = $this->table->getBehavior('Register');
+
+        return $register->isReservedUsername($username);
     }
 
     /**
