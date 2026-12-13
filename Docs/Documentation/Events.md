@@ -226,7 +226,7 @@ class UsersListener implements EventListenerInterface
                 'email' => 'eventregister@example.com',
                 'tos' => 1,
                 //The password is always taken from the request, confirm it with the same value
-                'password_confirm' => $controller->getRequest()->getData('password'),
+                'password_confirm' => $controller->getRequest()->getData('password_confirm'),
             ]);
             $event->setResult($newUser);
         }
