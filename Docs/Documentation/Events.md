@@ -220,12 +220,13 @@ class UsersListener implements EventListenerInterface
         //This event is also dispatched on GET, so check the method to not register a user
         //just by opening the register page
         if ($controller->getRequest()->is('post')) {
-            $newUser = $table->newEntity([
+            //Use a plain entity, a users table entity with `tos` set makes the registration fail
+            $newUser = new \Cake\ORM\Entity([
                 'username' => 'forceEventRegister',
                 'email' => 'eventregister@example.com',
-                'password' => 'password',
-                'active' => true,
-                'tos' => true,
+                'tos' => 1,
+                //The password is always taken from the request, confirm it with the same value
+                'password_confirm' => $controller->getRequest()->getData('password'),
             ]);
             $event->setResult($newUser);
         }
