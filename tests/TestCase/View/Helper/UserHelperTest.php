@@ -115,6 +115,87 @@ class UserHelperTest extends TestCase
     }
 
     /**
+     * Test login link, it must not depend on authorization rules
+     *
+     * @return void
+     */
+    public function testLogin(): void
+    {
+        $this->connectLoginRoute();
+        $this->AuthLink->expects($this->never())->method('isAuthorized');
+
+        $result = $this->User->login();
+
+        $this->assertSame('<a href="/login">Login</a>', $result);
+    }
+
+    /**
+     * Test login link with custom message and html options
+     *
+     * @return void
+     */
+    public function testLoginDifferentMessageAndOptions(): void
+    {
+        $this->connectLoginRoute();
+
+        $result = $this->User->login('Sign In', ['class' => 'btn', 'redirect' => false]);
+
+        $this->assertSame('<a href="/login" class="btn">Sign In</a>', $result);
+    }
+
+    /**
+     * Test login link redirecting back to the current page
+     *
+     * @return void
+     */
+    public function testLoginRedirect(): void
+    {
+        $this->connectLoginRoute();
+        $this->View->setRequest(new ServerRequest([
+            'url' => '/articles/view/1',
+            'query' => ['page' => '2', 'sort' => 'title'],
+            'environment' => ['QUERY_STRING' => 'page=2&sort=title'],
+        ]));
+
+        $result = $this->User->login(null, ['redirect' => true]);
+
+        $this->assertSame(
+            '<a href="/login?redirect=%2Farticles%2Fview%2F1%3Fpage%3D2%26sort%3Dtitle">Login</a>',
+            $result,
+        );
+    }
+
+    /**
+     * Test login link redirecting back to the current page without query string
+     *
+     * @return void
+     */
+    public function testLoginRedirectWithoutQuery(): void
+    {
+        $this->connectLoginRoute();
+        $this->View->setRequest(new ServerRequest(['url' => '/articles']));
+
+        $result = $this->User->login(null, ['redirect' => true]);
+
+        $this->assertSame('<a href="/login?redirect=%2Farticles">Login</a>', $result);
+    }
+
+    /**
+     * Connect the login route
+     *
+     * @return void
+     */
+    private function connectLoginRoute(): void
+    {
+        $builder = Router::createRouteBuilder('/');
+        $builder->connect('/login', [
+            'plugin' => 'CakeDC/Users',
+            'controller' => 'Users',
+            'action' => 'login',
+        ]);
+    }
+
+    /**
      * Test twitterLogin
      *
      * @return void

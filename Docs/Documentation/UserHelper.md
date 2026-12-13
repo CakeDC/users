@@ -44,6 +44,21 @@ We recommend the use of [Bootstrap Social](http://lipis.github.io/bootstrap-soci
 
 The user must be allowed to access the urls "/link-social/[provider]" and "/callback-link-social/[provider]".
 
+Login link
+-----------------
+
+It allows to add a login link anywhere in the app. The link is always displayed, permissions are not checked.
+
+```php
+echo $this->User->login();
+
+// custom title and html options
+echo $this->User->login('Sign In', ['class' => 'btn']);
+
+// return to the current page (path and query string) after login
+echo $this->User->login(null, ['redirect' => true]);
+```
+
 Logout link
 -----------------
 

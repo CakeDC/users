@@ -112,6 +112,34 @@ class UserHelper extends Helper
     }
 
     /**
+     * Login link. The login page is public, so the link is displayed without checking permissions
+     * unless the 'allowed' option says otherwise
+     *
+     * @param string|null $message login message info.
+     * @param array $options Array with option data. Extra options include 'redirect' (bool)
+     * to return to the current page after login
+     * @return string
+     */
+    public function login(?string $message = null, array $options = []): string
+    {
+        $url = UsersUrl::actionUrl('login');
+        $title = empty($message) ? __d('cake_d_c/users', 'Login') : $message;
+
+        if (!empty($options['redirect'])) {
+            $uri = $this->getView()->getRequest()->getUri();
+            $redirect = $uri->getPath();
+            if ($uri->getQuery()) {
+                $redirect .= '?' . $uri->getQuery();
+            }
+            $url['?'] = ['redirect' => $redirect];
+        }
+        unset($options['redirect']);
+        $options += ['allowed' => true];
+
+        return $this->AuthLink->link($title, $url, $options);
+    }
+
+    /**
      * Logout link
      *
      * @param string|null $message logout message info.
