@@ -60,6 +60,8 @@ trait RegisterTrait
             'token_expiration' => $tokenExpiration,
             'validate_email' => $validateEmail,
             'use_tos' => $useTos,
+            'confirm_password' => (bool)(Configure::read('Users.Registration.confirmPassword') ?? true),
+            'confirm_email' => (bool)Configure::read('Users.Registration.confirmEmail'),
         ];
         $requestData = $this->getRequest()->getData();
         $event = $this->dispatchEvent(UsersPlugin::EVENT_BEFORE_REGISTER, [

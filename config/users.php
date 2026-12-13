@@ -69,6 +69,10 @@ $config = [
             'defaultRole' => 'user',
             // usernames that can't be chosen on registration (case insensitive), e.g. ['admin', 'root']
             'reservedUsernames' => [],
+            // ask the user to type the password twice
+            'confirmPassword' => true,
+            // ask the user to type the email twice
+            'confirmEmail' => false,
             // show verbose error to users
             'showVerboseError' => false,
         ],

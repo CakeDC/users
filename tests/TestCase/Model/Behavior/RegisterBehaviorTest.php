@@ -568,4 +568,118 @@ class RegisterBehaviorTest extends TestCase
             'tos' => 1,
         ];
     }
+
+    /**
+     * By default the password confirmation is required and the email one is not
+     *
+     * @return void
+     */
+    public function testRegisterValidatorsDefaults()
+    {
+        $validator = $this->Table->getBehavior('Register')->getRegisterValidators([]);
+
+        $this->assertTrue($validator->hasField('password_confirm'));
+        $this->assertFalse($validator->hasField('email_confirm'));
+        $errors = $validator->validate([
+            'username' => 'testuser',
+            'email' => 'testuser@test.com',
+            'password' => 'password',
+            'password_confirm' => 'password',
+        ]);
+        $this->assertSame([], $errors);
+    }
+
+    /**
+     * The email confirmation must match the email
+     *
+     * @return void
+     */
+    public function testRegisterConfirmEmailMismatch()
+    {
+        $user = $this->Table->newEmptyEntity();
+        $data = [
+            'username' => 'testuser',
+            'email' => 'testuser@test.com',
+            'email_confirm' => 'testusr@test.com',
+            'password' => 'password',
+            'password_confirm' => 'password',
+        ];
+        $result = $this->Table->getBehavior('Register')
+            ->register($user, $data, ['validate_email' => false, 'confirm_email' => true]);
+
+        $this->assertFalse($result);
+        $this->assertSame(
+            ['email_confirm' => ['compareWith' => 'Your email does not match your confirm email. Please try again']],
+            $user->getErrors(),
+        );
+    }
+
+    /**
+     * The email confirmation is required when enabled
+     *
+     * @return void
+     */
+    public function testRegisterConfirmEmailMissingOrEmpty()
+    {
+        $data = [
+            'username' => 'testuser',
+            'email' => 'testuser@test.com',
+            'password' => 'password',
+            'password_confirm' => 'password',
+        ];
+        $options = ['validate_email' => true, 'confirm_email' => true];
+
+        $user = $this->Table->newEmptyEntity();
+        $this->assertFalse($this->Table->getBehavior('Register')->register($user, $data, $options));
+        $this->assertArrayHasKey('_required', $user->getError('email_confirm'));
+
+        $user = $this->Table->newEmptyEntity();
+        $data['email_confirm'] = '';
+        $this->assertFalse($this->Table->getBehavior('Register')->register($user, $data, $options));
+        $this->assertSame('This field is required', current($user->getError('email_confirm')));
+    }
+
+    /**
+     * A matching email confirmation allows the registration
+     *
+     * @return void
+     */
+    public function testRegisterConfirmEmailMatch()
+    {
+        $data = [
+            'username' => 'testuser',
+            'email' => 'testuser@test.com',
+            'email_confirm' => 'testuser@test.com',
+            'password' => 'password',
+            'password_confirm' => 'password',
+        ];
+        $result = $this->Table->getBehavior('Register')
+            ->register($this->Table->newEmptyEntity(), $data, ['validate_email' => false, 'confirm_email' => true]);
+
+        $this->assertNotEmpty($result);
+        $this->assertTrue($this->Table->exists(['username' => 'testuser']));
+    }
+
+    /**
+     * The password confirmation can be disabled, the password is still required
+     *
+     * @return void
+     */
+    public function testRegisterWithoutConfirmPassword()
+    {
+        $data = [
+            'username' => 'testuser',
+            'email' => 'testuser@test.com',
+        ];
+        $options = ['validate_email' => false, 'confirm_password' => false];
+
+        $user = $this->Table->newEmptyEntity();
+        $this->assertFalse($this->Table->getBehavior('Register')->register($user, $data, $options));
+        $this->assertSame(['password'], array_keys($user->getErrors()));
+
+        $data['password'] = 'password';
+        $result = $this->Table->getBehavior('Register')
+            ->register($this->Table->newEmptyEntity(), $data, $options);
+        $this->assertNotEmpty($result);
+    }
 }

@@ -131,6 +131,10 @@ NOTE: SOME keys were hidden in this doc page, please refer to `vendor/cakedc/use
             'defaultRole' => 'user',
             // usernames that can't be chosen on registration, see "Reserved usernames" below
             'reservedUsernames' => [],
+            // ask the user to type the password twice
+            'confirmPassword' => true,
+            // ask the user to type the email twice
+            'confirmEmail' => false,
              // show verbose error to users
             'showVerboseError' => false,
         ],
@@ -192,6 +196,24 @@ NOTE: SOME keys were hidden in this doc page, please refer to `vendor/cakedc/use
     'OAuth' => [...]
 ];
 ```
+
+Email and password confirmation on registration
+-----------------------------------------------
+
+By default the registration form asks for the password twice. You can ask for the email twice
+instead (or too) with these settings in your `config/users.php`:
+
+```php
+'Users.Registration.confirmEmail' => true, // default: false
+'Users.Registration.confirmPassword' => false, // default: true
+```
+
+With `confirmEmail` enabled the form shows an `email_confirm` field that must match `email`. It is
+only used for validation and it is not saved. These settings only affect registration, changing the
+password still asks to confirm it.
+
+If you override the `register.php` template, add the `email_confirm` field and hide `password_confirm`
+according to your settings.
 
 Authentication and Authorization
 --------------------------------
