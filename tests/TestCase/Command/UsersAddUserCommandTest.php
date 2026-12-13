@@ -8,6 +8,7 @@ use Cake\Core\Configure;
 use Cake\Event\EventManager;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\TestCase;
+use CakeDC\Users\Model\Entity\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -234,5 +235,59 @@ class UsersAddUserCommandTest extends TestCase
         $fields = ['id', 'username', 'email', 'password', 'role', 'is_superuser', 'active'];
 
         return array_combine($fields, array_map(fn(string $field): array => [$field], $fields));
+    }
+
+    /**
+     * Fields that are not columns of the users table abort the command
+     *
+     * @param string $field field name
+     * @return void
+     */
+    #[DataProvider('unknownFieldProvider')]
+    public function testExecuteWithUnknownDataField(string $field): void
+    {
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $count = $UsersTable->find()->count();
+
+        $this->exec('cake_d_c/users.users add_user --username=data.user --data ' . $field . '=John');
+        $this->assertExitError();
+        $this->assertErrorContains('Unknown field "' . $field . '" in --data');
+        $this->assertSame($count, $UsersTable->find()->count());
+    }
+
+    /**
+     * @return array
+     */
+    public static function unknownFieldProvider(): array
+    {
+        return [
+            'typo' => ['frist_name'],
+            'wrong case' => ['Role'],
+            'association' => ['social_accounts'],
+            'numeric name' => ['1'],
+        ];
+    }
+
+    /**
+     * Fields that are not accessible in the user entity abort the command
+     *
+     * @return void
+     */
+    public function testExecuteWithInaccessibleDataField(): void
+    {
+        $entity = new class extends User {
+            protected array $patchable = ['*' => true, 'first_name' => false];
+        };
+        // The command loads the table with the "Users" alias
+        TableRegistry::getTableLocator()
+            ->get('Users', ['className' => 'CakeDC/Users.Users'])
+            ->setEntityClass($entity::class);
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $count = $UsersTable->find()->count();
+
+        $this->exec('cake_d_c/users.users add_user --username=data.user --data last_name=Doe --data first_name=John');
+        $this->assertExitError();
+        $this->assertErrorContains('Field "first_name" is not accessible in the user entity');
+        $this->assertSame($count, $UsersTable->find()->count());
     }
 }

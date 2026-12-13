@@ -58,12 +58,20 @@ msgstr ""
 msgid "Field: {0} Error: {1}"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:125
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:129
 msgid "Invalid --data value \"{0}\", use field=value"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:128
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:132
 msgid "Field \"{0}\" cannot be set with --data"
+msgstr ""
+
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:135
+msgid "Unknown field \"{0}\" in --data"
+msgstr ""
+
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:138
+msgid "Field \"{0}\" is not accessible in the user entity"
 msgstr ""
 
 #: ./vendor/cakedc/users/src/Command/Logic/UpdateUserTrait.php:29

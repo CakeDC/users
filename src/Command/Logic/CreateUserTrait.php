@@ -5,6 +5,7 @@ namespace CakeDC\Users\Command\Logic;
 
 use Cake\Console\ConsoleOptionParser;
 use Cake\ORM\Locator\LocatorAwareTrait;
+use Cake\ORM\Table;
 use Cake\Utility\Text;
 
 trait CreateUserTrait
@@ -80,7 +81,7 @@ trait CreateUserTrait
             'password' => $password,
             'active' => 1,
         ];
-        $user += $this->parseDataOption();
+        $user += $this->parseDataOption($UsersTable);
 
         $userEntity = $UsersTable->newEntity($user);
         $userEntity->is_superuser = empty($template['is_superuser']) ?
@@ -111,13 +112,16 @@ trait CreateUserTrait
     /**
      * Parses the `--data field=value` options into extra user fields.
      *
-     * Aborts the command on malformed entries and on fields managed by the command.
+     * Aborts the command on malformed entries, on fields managed by the command and on
+     * fields that would be dropped: unknown columns or not accessible in the entity.
      *
+     * @param \Cake\ORM\Table $usersTable Users table.
      * @return array<string, string>
      */
-    protected function parseDataOption(): array
+    protected function parseDataOption(Table $usersTable): array
     {
         $reserved = ['id', 'username', 'email', 'password', 'role', 'is_superuser', 'active'];
+        $entity = $usersTable->newEmptyEntity();
         $data = [];
         foreach ((array)$this->args->getArrayOption('data') as $entry) {
             [$field, $value] = explode('=', $entry, 2) + [1 => null];
@@ -126,6 +130,12 @@ trait CreateUserTrait
             }
             if (in_array($field, $reserved, true)) {
                 $this->io->abort(__d('cake_d_c/users', 'Field "{0}" cannot be set with --data', $field));
+            }
+            if (!$usersTable->getSchema()->hasColumn($field)) {
+                $this->io->abort(__d('cake_d_c/users', 'Unknown field "{0}" in --data', $field));
+            }
+            if (!$entity->isPatchable($field)) {
+                $this->io->abort(__d('cake_d_c/users', 'Field "{0}" is not accessible in the user entity', $field));
             }
             $data[$field] = $value;
         }

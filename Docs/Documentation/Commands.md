@@ -58,9 +58,9 @@ bin/cake users add_user --username=my.new.user --data first_name=John --data las
 ```
 
 The value is everything after the first `=`, so it can contain `=` or be empty. The table validation
-and rules apply as usual. Fields that are not accessible in the User entity, or that are not columns of
-the table, are ignored. `id`, `username`, `email`, `password`, `role`, `is_superuser` and `active`
-cannot be set with `--data`.
+and rules apply as usual. The command stops without creating the user if a field is not a column of the
+users table (for example a typo) or is not accessible in the User entity.
+`id`, `username`, `email`, `password`, `role`, `is_superuser` and `active` cannot be set with `--data`.
 
 change_api_token
 ----------------
