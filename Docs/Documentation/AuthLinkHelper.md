@@ -8,7 +8,7 @@ No more permissions check in your views ! If the permissions file is update, you
 Setup
 ---------------
 
-Enable the Helper in `src/view/AppView.php`:
+Enable the Helper in `src/View/AppView.php`:
 ```php
 class AppView extends View
 {
@@ -49,7 +49,7 @@ The link method allow you to add two additional parameters in the options array.
 Those two parameters are `before` and `after` to quickly inject some html code in the link, like icons etc
 
 ```php
-echo $this->AuthLink->link(__d('cake_d_c/users', 'List Users'), ['action' => 'index', 'before' => '<i class="fas fa-list"></i>']);
+echo $this->AuthLink->link(__d('cake_d_c/users', 'List Users'), ['action' => 'index'], ['before' => '<i class="fas fa-list"></i>']);
 ```
 
 Before and After are only implemented for the link method.

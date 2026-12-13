@@ -6,7 +6,7 @@ The User Helper has some methods that may be needed if you want to improve your 
 Setup
 ---------------
 
-Enable the Helper in `src/view/AppView.php`:
+Enable the Helper in `src/View/AppView.php`:
 ```php
 class AppView extends View
 {
@@ -50,17 +50,25 @@ Logout link
 It allows to add a logout link anywhere in the app.
 
 ```php
-$this->User->logout();
+echo $this->User->logout();
 ```
 
 RBAC link
 -----------------
 
-This function validates if you have access to a link and it displays it based on that.
+To display a link only when the user has access to it, use the [AuthLinkHelper](AuthLinkHelper.md). Load it in `src/View/AppView.php`:
 
 ```php
-$this->User->link();
+$this->loadHelper('CakeDC/Users.AuthLink');
 ```
+
+Then, in your templates:
+
+```php
+echo $this->AuthLink->link(__('List Users'), ['action' => 'index']);
+```
+
+Note `$this->User->link()` is deprecated, use `$this->AuthLink->link()` instead.
 
 Welcome and profile link
 -----------------
@@ -68,7 +76,7 @@ Welcome and profile link
 It displays a welcome message for the user including the name and a link to the profile page
 
 ```php
-$this->User->welcome();
+echo $this->User->welcome();
 ```
 
 reCaptcha
@@ -79,7 +87,7 @@ Handles the reCaptcha input display:
 ```php
 $this->User->addReCaptchaScript();
 
-$this->User->addReCaptcha();
+echo $this->User->addReCaptcha();
 ```
 
 Note reCaptcha script is added to script block when `addReCaptcha` method is called.
