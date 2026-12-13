@@ -34,8 +34,8 @@ does with the value you pass to `$event->setResult()`.
 | `EVENT_BEFORE_LOGIN` | `Users.Authentication.beforeLogin` | When the login or social login action starts, before the authentication result is checked | Controller | none | Array: redirects to it |
 | `EVENT_AFTER_LOGIN` | `Users.Authentication.afterLogin` | After a successful login | Controller | `user` | Array: redirects to it |
 | `EVENT_AFTER_LOGIN_FAILURE` | `Users.Authentication.afterLoginFailure` | After a failed login attempt | Controller | `result` | Ignored |
-| `EVENT_BEFORE_LOGOUT` | `Users.Authentication.beforeLogout` | Before logging out | Controller | `user` | Array: redirects to it and the user is **not** logged out |
-| `EVENT_AFTER_LOGOUT` | `Users.Authentication.afterLogout` | After the session is destroyed | Controller | `user` | Array: redirects to it (`Authentication->logout()` is not called in that case) |
+| `EVENT_BEFORE_LOGOUT` | `Users.Authentication.beforeLogout` | Before logging out | Controller | `user` (identity, empty array if nobody is logged in) | Array: redirects to it and the user is **not** logged out |
+| `EVENT_AFTER_LOGOUT` | `Users.Authentication.afterLogout` | After the session is destroyed | Controller | `user` (identity, empty array if nobody is logged in) | Array: redirects to it. If you set a result, call `$controller->Authentication->logout()` yourself, otherwise the remember me cookie is not cleared |
 | `EVENT_BEFORE_REGISTER` | `Users.Global.beforeRegister` | When the register action is requested (GET and POST) | Controller | `usersTable`, `options`, `userEntity` | Entity: registers the user with its data. Stopped event: redirects to the result |
 | `EVENT_AFTER_REGISTER` | `Users.Global.afterRegister` | After a user registers, or when a social login creates a social account | Controller, or `SocialIdentifier` on social login | `user` | `Response`: returned by the register action. Ignored on social login |
 | `EVENT_AFTER_CHANGE_PASSWORD` | `Users.Global.afterResetPassword` | After the password is changed | Controller | `user` | Non-empty array: redirects to it |
@@ -159,7 +159,10 @@ class UsersListener implements EventListenerInterface
         $controller = $event->getSubject();
 
         //your custom logic
-        Cache::delete('dashboard_data_user_' . $user['id']);
+        //$user is an empty array if nobody is logged in
+        if (!empty($user)) {
+            Cache::delete('dashboard_data_user_' . $user['id']);
+        }
         $controller->Flash->success(__('Some message if you want'));
 
         //If you want to ignore the logout logic you can, just set an url array as result to use as redirect
@@ -214,15 +217,18 @@ class UsersListener implements EventListenerInterface
         $controller->Flash->success(__('Some message if you want'));
 
         //When you set an entity as result a part of register logic is skipped (ex: reCaptcha)
-        $newUser = $table->newEntity([
-            'username' => 'forceEventRegister',
-            'email' => 'eventregister@example.com',
-            'password' => 'password',
-            'active' => true,
-            'tos' => true,
-        ]);
-        //
-        $event->setResult($newUser);
+        //This event is also dispatched on GET, so check the method to not register a user
+        //just by opening the register page
+        if ($controller->getRequest()->is('post')) {
+            $newUser = $table->newEntity([
+                'username' => 'forceEventRegister',
+                'email' => 'eventregister@example.com',
+                'password' => 'password',
+                'active' => true,
+                'tos' => true,
+            ]);
+            $event->setResult($newUser);
+        }
         //If you want to stop registration use
         //$event->stopPropagation();
         //$event->setResult(['plugin' => false, 'controller' => 'Somewhere', 'action' => 'toRedirect']);
@@ -237,7 +243,7 @@ $this->getEventManager()->on(new \App\Event\UsersListener());
 
 I want to add custom logic when a social login matches an existing account
 -------------------------------------------------------------------------
-This event is triggered when a social login attempt matches an existing user account.
+This event is triggered when a social login matches a social account already linked to a user.
 
 - Create or update file src/Event/UsersListener.php:
 
@@ -427,6 +433,9 @@ When adding a custom logic to execute after user logout you
 have access to user data and the controller object. You can also
 set an array as result to perform a custom redirect.
 
+If you set a result, call `$controller->Authentication->logout()` yourself, otherwise the remember me
+cookie is not cleared.
+
 - Create or update file src/Event/UsersListener.php:
 
 ```php
@@ -458,6 +467,8 @@ class UsersListener implements EventListenerInterface
         //your custom logic
 
         //If you want to use a custom redirect
+        //Required when you set a result, to clear the remember me cookie
+        $controller->Authentication->logout();
         $event->setResult([
             'plugin' => false,
             'controller' => 'Pages',
@@ -689,6 +700,9 @@ I want to add custom logic after user email is validated to autologin user
 --------------------------------------------------------------------------
 This is how you can autologin the user after email is validate:
 
+Be aware that this skips the two factor verification, even if `OneTimePasswordAuthenticator.login`
+is enabled.
+
 - Create or update file src/Event/UsersListener.php:
 
 ```php
@@ -812,7 +826,8 @@ class UsersListener implements EventListenerInterface
     {
         $user = $event->getData('user');
 
-        if (($user['role'] ?? null) === 'admin') {
+        //Only skip it for accounts that can not use a second factor, never for privileged ones
+        if (($user['role'] ?? null) === 'service') {
             $event->setResult(true);
         }
     }
