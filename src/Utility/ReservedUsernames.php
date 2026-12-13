@@ -26,7 +26,7 @@ class ReservedUsernames
      *
      * @var string
      */
-    protected const INVISIBLE = '/[\p{Z}\p{Cc}\p{Cf}\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}' .
+    protected const INVISIBLE = '/[\p{Z}\p{Cc}\p{Cf}\p{Cn}\x{2800}\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}' .
         '\x{180B}-\x{180F}\x{FE00}-\x{FE0F}\x{E0100}-\x{E01EF}]+/u';
 
     /**
@@ -42,7 +42,7 @@ class ReservedUsernames
         $reserved = array_filter(array_map(
             fn(mixed $name): ?string => is_scalar($name) ? static::normalize((string)$name) : null,
             (array)Configure::read('Users.Registration.reservedUsernames'),
-        ));
+        ), fn(?string $name): bool => $name !== null && $name !== '');
         if (!$reserved) {
             return false;
         }

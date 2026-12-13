@@ -218,6 +218,7 @@ The match is exact, ignoring case, spaces, invisible characters and Unicode comp
 
 Look-alike letters of other scripts (a Cyrillic `а` in `аdmin`) are not detected. If that matters,
 restrict the allowed characters in your application, with a regular expression for example.
+The same applies to bidirectional marks, which can make another text be displayed as a reserved name.
 
 The list is not applied to:
 
@@ -228,6 +229,8 @@ The list is not applied to:
 To apply it in your own validator, add a rule using `CakeDC\Users\Utility\ReservedUsernames`:
 
 ```php
+use CakeDC\Users\Utility\ReservedUsernames;
+
 $validator->add('username', 'reservedUsername', [
     'rule' => fn($value) => !is_scalar($value) || !ReservedUsernames::isReserved((string)$value),
     'message' => __('This username is not allowed'),

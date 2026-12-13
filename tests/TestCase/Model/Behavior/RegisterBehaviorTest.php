@@ -435,6 +435,9 @@ class RegisterBehaviorTest extends TestCase
             'decomposed' => ["n\u{0303}andu\u{0301}"],
             'case folding' => ['STRASSE'],
             'invalid utf-8' => ["admin\xff"],
+            'braille blank' => ["admin\u{2800}"],
+            'unassigned tag code point' => ["admin\u{E0080}"],
+            'unassigned specials code point' => ["admin\u{FFF0}"],
         ];
     }
 
@@ -452,6 +455,9 @@ class RegisterBehaviorTest extends TestCase
         $this->assertFalse($this->Behavior->isReservedUsername('root'));
         $this->assertFalse($this->Behavior->isReservedUsername(''));
         $this->assertFalse($this->Behavior->isReservedUsername('someone'));
+
+        Configure::write('Users.Registration.reservedUsernames', [0]);
+        $this->assertTrue($this->Behavior->isReservedUsername('0'));
     }
 
     /**
