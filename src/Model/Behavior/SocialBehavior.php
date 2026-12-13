@@ -23,6 +23,7 @@ use CakeDC\Users\Exception\MissingEmailException;
 use CakeDC\Users\Exception\UserNotActiveException;
 use CakeDC\Users\Traits\RandomStringTrait;
 use CakeDC\Users\UsersPlugin;
+use CakeDC\Users\Utility\ReservedUsernames;
 use DateTime;
 use InvalidArgumentException;
 
@@ -261,36 +262,22 @@ class SocialBehavior extends BaseTokenBehavior
      */
     protected function generateAllowedUsername(string $username): string
     {
+        // invalid bytes would keep every suffixed candidate reserved
+        if (!mb_check_encoding($username, 'UTF-8') && ReservedUsernames::isReserved($username)) {
+            $username = mb_scrub($username, 'UTF-8');
+        }
         $candidate = $username;
         $suffix = 0;
         while (true) {
-            if (!$this->isReservedUsername($candidate)) {
+            if (!ReservedUsernames::isReserved($candidate)) {
                 $unique = $this->generateUniqueUsername($candidate);
                 // the suffix added to make it unique could turn it into a reserved one
-                if (!$this->isReservedUsername($unique)) {
+                if (!ReservedUsernames::isReserved($unique)) {
                     return $unique;
                 }
             }
             $candidate = $username . ++$suffix;
         }
-    }
-
-    /**
-     * Checks the reserved usernames, when the Register behavior is loaded
-     *
-     * @param string $username username data.
-     * @return bool
-     */
-    protected function isReservedUsername(string $username): bool
-    {
-        if (!$this->table->hasBehavior('Register')) {
-            return false;
-        }
-
-        /** @var \CakeDC\Users\Model\Behavior\RegisterBehavior $register */
-        $register = $this->table->getBehavior('Register');
-
-        return $register->isReservedUsername($username);
     }
 
     /**

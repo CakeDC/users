@@ -129,9 +129,7 @@ NOTE: SOME keys were hidden in this doc page, please refer to `vendor/cakedc/use
             'ensureActive' => false,
             // default role name used in registration
             'defaultRole' => 'user',
-            // usernames that can't be chosen on registration (case insensitive), e.g. ['admin', 'root']
-            // the list is empty by default; any list of offensive words must be provided by your application
-            // social signups get a numeric suffix instead (admin becomes admin1)
+            // usernames that can't be chosen on registration, see "Reserved usernames" below
             'reservedUsernames' => [],
              // show verbose error to users
             'showVerboseError' => false,
@@ -204,6 +202,37 @@ projects. We tried to allow you to start quickly without the need to configure a
 allow you to configure as much as possible.
 
 To learn more about it please check the configurations for [Authentication](Authentication.md) and [Authorization](Authorization.md).
+
+Reserved usernames
+------------------
+
+Usernames listed in `Users.Registration.reservedUsernames` can't be chosen on registration.
+The list is empty by default; any list of offensive words must be provided by your application.
+
+```php
+Configure::write('Users.Registration.reservedUsernames', ['admin', 'root']);
+```
+
+The match is exact, ignoring case, spaces, invisible characters and Unicode compatibility forms
+(such as fullwidth letters). Social signups get a numeric suffix instead (`admin` becomes `admin1`).
+
+Look-alike letters of other scripts (a Cyrillic `а` in `аdmin`) are not detected. If that matters,
+restrict the allowed characters in your application, with a regular expression for example.
+
+The list is not applied to:
+
+* `register()` calls with their own `validator` option.
+* The administration (CRUD) and the console commands, on purpose.
+* Any profile edit added by your application that uses the default validation.
+
+To apply it in your own validator, add a rule using `CakeDC\Users\Utility\ReservedUsernames`:
+
+```php
+$validator->add('username', 'reservedUsername', [
+    'rule' => fn($value) => !is_scalar($value) || !ReservedUsernames::isReserved((string)$value),
+    'message' => __('This username is not allowed'),
+]);
+```
 
 ## Using the user's email to login
 

@@ -494,7 +494,7 @@ msgstr ""
 msgid "This field is required"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Model/Behavior/RegisterBehavior.php:243
+#: ./vendor/cakedc/users/src/Model/Behavior/RegisterBehavior.php:241
 msgid "This username is not allowed"
 msgstr ""
 

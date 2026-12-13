@@ -481,6 +481,37 @@ class SocialBehaviorTest extends TestCase
     }
 
     /**
+     * The list applies to social signups even without the Register behavior
+     */
+    public function testSocialLoginReservedUsernameWithoutRegisterBehavior()
+    {
+        Configure::write('Users.Registration.reservedUsernames', ['admin']);
+        $table = $this->getTableLocator()->get('ReservedUsers', [
+            'className' => 'CakeDC/Users.Users',
+            'table' => 'users',
+        ]);
+        $table->removeBehavior('Register');
+        $data = [
+            'id' => 'reference-reserved',
+            'provider' => 'Google',
+            'email' => 'admin@example.com',
+            'link' => 'google-link',
+            'validated' => true,
+            'credentials' => ['token' => 'token'],
+            'raw' => [],
+        ];
+
+        try {
+            $table->getBehavior('Social')->socialLogin($data, ['use_email' => true]);
+        } catch (UserNotActiveException|AccountNotActiveException) {
+            // Activation is not relevant here
+        }
+
+        $user = $table->find()->where(['email' => 'admin@example.com'])->firstOrFail();
+        $this->assertSame('admin1', $user->username);
+    }
+
+    /**
      * Provider for testSocialLoginReservedUsername
      */
     public static function providerReservedSocialUsername(): array
@@ -490,6 +521,8 @@ class SocialBehaviorTest extends TestCase
             'from provider' => [['admin'], 'admin', 'admin1'],
             'suffixed name also reserved' => [['admin', 'admin1'], null, 'Admin2'],
             'nothing reserved' => [[], 'someone', 'someone'],
+            'provider name with invisible character' => [['admin'], "admin\u{200B}", "admin\u{200B}1"],
+            'provider name with invalid utf-8' => [['admin'], "admin\xff", 'admin?'],
             // user-1 exists, so the unique name would be user-10
             'unique name is reserved' => [['user-10'], 'user-1', 'user-11'],
         ];
