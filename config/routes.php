@@ -18,7 +18,7 @@ use CakeDC\Users\Utility\UsersUrl;
 $routes->connect('/accounts/validate/*', [
     'plugin' => 'CakeDC/Users',
     'controller' => 'SocialAccounts',
-    'action' => 'validate'
+    'action' => 'validateAccount'
 ]);
 // Google Authenticator related routes
 if (Configure::read('OneTimePasswordAuthenticator.login')) {
@@ -45,7 +45,7 @@ if (is_array($oauthPath)) {
     });
 }
 
-$routes->connect('/social-accounts/:action/*', [
+$routes->connect('/social-accounts/{action}/*', [
     'plugin' => 'CakeDC/Users',
     'controller' => 'SocialAccounts',
 ]);
