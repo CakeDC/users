@@ -302,6 +302,19 @@ class UserHelperTest extends TestCase
     }
 
     /**
+     * HTMX runs the script again each time it replaces the form, a const would be an error
+     *
+     * @return void
+     */
+    public function testPasswordMeterScriptCanRunTwice()
+    {
+        $result = $this->User->addPasswordMeter();
+        $this->assertStringContainsString('<div id="pswmeter"></div>', $result);
+        $this->assertStringContainsString('var requiredScore = ', $result);
+        $this->assertDoesNotMatchRegularExpression('/\b(const|let) /', $result);
+    }
+
+    /**
      * Test add ReCaptcha field
      *
      * @return void

@@ -188,11 +188,12 @@ class UserHelper extends Helper
         );
         $pswMinLength = Configure::read('Users.passwordMeter.pswMinLength', 8);
         $showMessage = Configure::read('Users.passwordMeter.showMessage', true) ? 'true' : 'false';
+        // var, not const: HTMX runs this script again each time it replaces the form
         $script = $this->Html->scriptBlock("
-            const requiredScore = $requiredScore;
-            const messagesList = $messagesList;
-            const pswMinLength = $pswMinLength;
-            const showMessage = $showMessage;
+            var requiredScore = $requiredScore;
+            var messagesList = $messagesList;
+            var pswMinLength = $pswMinLength;
+            var showMessage = $showMessage;
         ", ['defer' => true]);
 
         return $this->Html->tag('div', '', ['id' => 'pswmeter']) .
