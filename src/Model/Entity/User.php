@@ -60,6 +60,8 @@ class User extends Entity
     protected array $_hidden = [
         'additional_data',
         'api_token',
+        'login_token',
+        'login_token_date',
         'password',
         'secret',
         'token',
