@@ -31,8 +31,6 @@ class UsersMailer extends Mailer
     protected function validation(EntityInterface $user, array $options = []): void
     {
         $firstName = isset($user['first_name']) ? $user['first_name'] . ', ' : '';
-        // un-hide the token to be able to send it in the email content
-        $user->setHidden(['password', 'token_expires', 'api_token']);
         $subject = __d('cake_d_c/users', 'Your account validation link');
 
         if (isset($options['linkGenerator']) && is_callable($options['linkGenerator'])) {
@@ -47,7 +45,7 @@ class UsersMailer extends Mailer
 
         $viewVars = [
             'activationUrl' => $link,
-        ] + $user->toArray();
+        ] + $this->getUserViewVars($user);
 
         $this
             ->setTo($user['email'])
@@ -69,8 +67,6 @@ class UsersMailer extends Mailer
     {
         $firstName = isset($user['first_name']) ? $user['first_name'] . ', ' : '';
         $subject = __d('cake_d_c/users', '{0}Your reset password link', $firstName);
-        // un-hide the token to be able to send it in the email content
-        $user->setHidden(['password', 'token_expires', 'api_token']);
 
         if (isset($options['linkGenerator']) && is_callable($options['linkGenerator'])) {
             $generator = $options['linkGenerator'];
@@ -84,7 +80,7 @@ class UsersMailer extends Mailer
 
         $viewVars = [
             'activationUrl' => $link,
-        ] + $user->toArray();
+        ] + $this->getUserViewVars($user);
 
         $this
             ->setTo($user['email'])
@@ -94,6 +90,31 @@ class UsersMailer extends Mailer
         $this
             ->viewBuilder()
             ->setTemplate('CakeDC/Users.resetPassword');
+    }
+
+    /**
+     * Get the user data for the email templates, un-hiding the token they need.
+     *
+     * Works on a copy, the caller must get its user back with the same hidden fields.
+     * The fixed list covers entities that do not hide these fields by themselves.
+     *
+     * @param \Cake\Datasource\EntityInterface $user User entity
+     * @return array<string, mixed>
+     */
+    protected function getUserViewVars(EntityInterface $user): array
+    {
+        $copy = clone $user;
+        $copy->setHidden(array_values(array_diff($user->getHidden(), ['token'])));
+        $copy->setHidden([
+            'api_token',
+            'login_token',
+            'login_token_date',
+            'password',
+            'secret',
+            'token_expires',
+        ], true);
+
+        return $copy->toArray();
     }
 
     /**
