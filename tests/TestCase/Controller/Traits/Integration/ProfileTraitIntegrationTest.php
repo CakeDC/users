@@ -103,4 +103,34 @@ class ProfileTraitIntegrationTest extends TestCase
         );
         $this->assertResponseNotContains('<b id="marker">');
     }
+
+    /**
+     * Test only web links of the social accounts are printed, the url may come from the user
+     *
+     * @return void
+     */
+    public function testProfileSocialAccountLinks()
+    {
+        $accountsTable = TableRegistry::getTableLocator()->get('CakeDC/Users.SocialAccounts');
+        $userId = '00000000-0000-0000-0000-000000000001';
+        $accounts = $accountsTable->find()->where(['user_id' => $userId])->orderBy('id')->all()->toList();
+        $this->assertGreaterThanOrEqual(2, count($accounts));
+        $accountsTable->updateAll(
+            ['link' => 'javascript:alert(1)', 'username' => 'script-link'],
+            ['id' => $accounts[0]->id],
+        );
+        $accountsTable->updateAll(
+            ['link' => 'https://example.com/me', 'username' => 'Tom & <b>Co</b>'],
+            ['id' => $accounts[1]->id],
+        );
+
+        $user = TableRegistry::getTableLocator()->get('CakeDC/Users.Users')->get($userId);
+        $this->session(['Auth' => $user]);
+        $this->get('/profile');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('javascript:alert');
+        $this->assertResponseContains(
+            '<a href="https://example.com/me" target="_blank">Tom &amp; &lt;b&gt;Co&lt;/b&gt;</a>',
+        );
+    }
 }
