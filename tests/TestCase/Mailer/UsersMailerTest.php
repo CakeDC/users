@@ -14,6 +14,7 @@ namespace CakeDC\Users\Test\TestCase\Email;
 
 use Cake\Mailer\Message;
 use Cake\ORM\TableRegistry;
+use Cake\Routing\Router;
 use Cake\TestSuite\TestCase;
 use CakeDC\Users\Mailer\UsersMailer;
 use CakeDC\Users\Model\Entity\User;
@@ -130,6 +131,72 @@ class UsersMailerTest extends TestCase
     }
 
     /**
+     * The mailer only needs to un-hide the token, and only for the email.
+     *
+     * @param string $action Mailer action.
+     * @return void
+     * @testWith ["validation"]
+     *           ["resetPassword"]
+     */
+    public function testSecretsStayHidden(string $action)
+    {
+        $user = new User([
+            'email' => 'test@example.com',
+            'token' => '12345',
+            'password' => 'the-password',
+            'additional_data' => ['key' => 'value'],
+            'secret' => 'two-factor-secret',
+            'login_token' => 'magic-link-token',
+            'login_token_date' => '2026-01-01 00:00:00',
+            'app_secret' => 'hidden-by-the-app',
+        ]);
+        $user->setHidden(['app_secret'], true);
+        $hidden = $user->getHidden();
+
+        $this->invokeMethod($this->UsersMailer, $action, [$user]);
+
+        $viewVars = $this->UsersMailer->viewBuilder()->getVars();
+        $this->assertSame('12345', $viewVars['token']);
+        $this->assertArrayNotHasKey('password', $viewVars);
+        $this->assertArrayNotHasKey('additional_data', $viewVars);
+        $this->assertArrayNotHasKey('secret', $viewVars);
+        $this->assertArrayNotHasKey('login_token', $viewVars);
+        $this->assertArrayNotHasKey('login_token_date', $viewVars);
+        $this->assertArrayNotHasKey('app_secret', $viewVars);
+        $this->assertSame($hidden, $user->getHidden());
+        $this->assertArrayNotHasKey('login_token', $user->toArray());
+    }
+
+    /**
+     * The secrets stay out of the email when the User entity of the app does not hide them.
+     *
+     * @param string $action Mailer action.
+     * @return void
+     * @testWith ["validation"]
+     *           ["resetPassword"]
+     */
+    public function testSecretsStayHiddenWhenEntityHidesNothing(string $action)
+    {
+        $secrets = [
+            'additional_data' => ['key' => 'value'],
+            'api_token' => 'the-api-token',
+            'login_token' => 'magic-link-token',
+            'login_token_date' => '2026-01-01 00:00:00',
+            'password' => 'the-password',
+            'secret' => 'two-factor-secret',
+            'token_expires' => '2026-01-01 00:00:00',
+        ];
+        $user = new User(['email' => 'test@example.com', 'token' => '12345'] + $secrets);
+        $user->setHidden([]);
+
+        $this->invokeMethod($this->UsersMailer, $action, [$user]);
+
+        $viewVars = $this->UsersMailer->viewBuilder()->getVars();
+        $this->assertSame('12345', $viewVars['token']);
+        $this->assertSame([], array_intersect_key($viewVars, $secrets));
+    }
+
+    /**
      * test sendValidationEmail including 'template'
      *
      * @return void
@@ -162,6 +229,44 @@ class UsersMailerTest extends TestCase
         $this->assertSame(Message::MESSAGE_BOTH, $this->UsersMailer->getEmailFormat());
         $this->assertSame($expectedViewVars, $this->UsersMailer->viewBuilder()->getVars());
         $this->assertSame('CakeDC/Users.resetPassword', $this->UsersMailer->viewBuilder()->getTemplate());
+    }
+
+    /**
+     * The first name is user input (register form, social profile), so the HTML
+     * part of every mail must print it as text.
+     *
+     * @return void
+     */
+    public function testHtmlEmailsEscapeFirstName()
+    {
+        $builder = Router::createRouteBuilder('/');
+        $builder->plugin('CakeDC/Users', ['path' => '/users'], function ($routes) {
+            $routes->fallbacks();
+        });
+        $firstName = '<a href="https://example.com">Name</a>';
+        $escaped = '&lt;a href=&quot;https://example.com&quot;&gt;Name&lt;/a&gt;';
+        $table = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $social = TableRegistry::getTableLocator()->get('CakeDC/Users.SocialAccounts')
+            ->get('00000000-0000-0000-0000-000000000001', contain: ['Users']);
+        $social->user->first_name = $firstName;
+        $cases = [
+            'validation' => [$table->newEntity([
+                'first_name' => $firstName, 'email' => 'test@example.com', 'token' => '12345678',
+            ])],
+            'resetPassword' => [$table->newEntity([
+                'first_name' => $firstName, 'email' => 'test@example.com', 'token' => '12345',
+            ])],
+            'socialAccountValidation' => [$social->user, $social],
+            'sendToken' => [$social->user, '123456'],
+        ];
+        foreach ($cases as $action => $args) {
+            $mailer = new UsersMailer();
+            $this->invokeMethod($mailer, $action, $args);
+            $mailer->render();
+            $html = $mailer->getMessage()->getBodyHtml();
+            $this->assertStringContainsString('Hi ' . $escaped, $html, $action);
+            $this->assertStringNotContainsString($firstName, $html, $action);
+        }
     }
 
     /**

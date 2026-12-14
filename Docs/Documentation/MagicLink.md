@@ -44,6 +44,8 @@ How does it work
 ----------------
 When the user access the login page, there is a new button `Send me a login link`. On click, the user will be redirected to a page to enter his email address. Once it is submitted, the user will receive an email with the link to automatically login.
 
+The token of the link is stored in `users.login_token`, and anyone who reads it can log in as that user. The User entity of the plugin hides `login_token` and `login_token_date` from `toArray()` and JSON. If your entity defines its own `$_hidden`, or does not extend the one of the plugin, hide both fields there too.
+
 Two-factor authentication
 ----------------
 The two-factor authentication is skipped by default for this feature since the user must actively click on a link sent to his email address.

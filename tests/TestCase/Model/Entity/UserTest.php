@@ -215,4 +215,20 @@ class UserTest extends TestCase
         $this->assertEquals('20 seconds after', $this->User['token_expires']->diffForHumans($this->now));
         $this->assertNotEquals('aaa', $this->User['token']);
     }
+
+    /**
+     * Test that the magic link token is hidden from toArray() and JSON
+     *
+     * @return void
+     */
+    public function testLoginTokenIsHidden()
+    {
+        $this->User->login_token = 'magic-link-token';
+        $this->User->login_token_date = new DateTime('2026-01-01');
+
+        $this->assertSame('magic-link-token', $this->User->login_token);
+        $this->assertArrayNotHasKey('login_token', $this->User->toArray());
+        $this->assertArrayNotHasKey('login_token_date', $this->User->toArray());
+        $this->assertStringNotContainsString('login_token', (string)json_encode($this->User));
+    }
 }

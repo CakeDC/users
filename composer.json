@@ -98,6 +98,12 @@
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "audit": {
+            "ignore": {
+                "laminas/laminas-diactoros": "The versions for PHP 8.1 have security advisories. CakePHP needs it, so the tests cannot run on PHP 8.1 without it",
+                "web-auth/webauthn-lib": "Version 4 has security advisories. It is a dev dependency here, needed to run the tests"
+            }
         }
     }
 }
