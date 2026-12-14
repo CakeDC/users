@@ -131,6 +131,72 @@ class UsersMailerTest extends TestCase
     }
 
     /**
+     * The mailer only needs to un-hide the token, and only for the email.
+     *
+     * @param string $action Mailer action.
+     * @return void
+     * @testWith ["validation"]
+     *           ["resetPassword"]
+     */
+    public function testSecretsStayHidden(string $action)
+    {
+        $user = new User([
+            'email' => 'test@example.com',
+            'token' => '12345',
+            'password' => 'the-password',
+            'additional_data' => ['key' => 'value'],
+            'secret' => 'two-factor-secret',
+            'login_token' => 'magic-link-token',
+            'login_token_date' => '2026-01-01 00:00:00',
+            'app_secret' => 'hidden-by-the-app',
+        ]);
+        $user->setHidden(['app_secret'], true);
+        $hidden = $user->getHidden();
+
+        $this->invokeMethod($this->UsersMailer, $action, [$user]);
+
+        $viewVars = $this->UsersMailer->viewBuilder()->getVars();
+        $this->assertSame('12345', $viewVars['token']);
+        $this->assertArrayNotHasKey('password', $viewVars);
+        $this->assertArrayNotHasKey('additional_data', $viewVars);
+        $this->assertArrayNotHasKey('secret', $viewVars);
+        $this->assertArrayNotHasKey('login_token', $viewVars);
+        $this->assertArrayNotHasKey('login_token_date', $viewVars);
+        $this->assertArrayNotHasKey('app_secret', $viewVars);
+        $this->assertSame($hidden, $user->getHidden());
+        $this->assertArrayNotHasKey('login_token', $user->toArray());
+    }
+
+    /**
+     * The secrets stay out of the email when the User entity of the app does not hide them.
+     *
+     * @param string $action Mailer action.
+     * @return void
+     * @testWith ["validation"]
+     *           ["resetPassword"]
+     */
+    public function testSecretsStayHiddenWhenEntityHidesNothing(string $action)
+    {
+        $secrets = [
+            'additional_data' => ['key' => 'value'],
+            'api_token' => 'the-api-token',
+            'login_token' => 'magic-link-token',
+            'login_token_date' => '2026-01-01 00:00:00',
+            'password' => 'the-password',
+            'secret' => 'two-factor-secret',
+            'token_expires' => '2026-01-01 00:00:00',
+        ];
+        $user = new User(['email' => 'test@example.com', 'token' => '12345'] + $secrets);
+        $user->setHidden([]);
+
+        $this->invokeMethod($this->UsersMailer, $action, [$user]);
+
+        $viewVars = $this->UsersMailer->viewBuilder()->getVars();
+        $this->assertSame('12345', $viewVars['token']);
+        $this->assertSame([], array_intersect_key($viewVars, $secrets));
+    }
+
+    /**
      * test sendValidationEmail including 'template'
      *
      * @return void
