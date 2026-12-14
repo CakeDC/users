@@ -2,6 +2,10 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* 14.3.7
+  * Security fix: escape user names in the profile page and the HTML account emails
+  * Security fix: print the link of a social account in the profile page only when it is http or https
+  * Apps overriding those templates should apply the same changes
 * 14.3.6
   * Preserve an existing user's role when linking a social account for the first time
   * Update SimpleCrudTraitIntegrationTest postLink assertions for CakePHP 5.4
