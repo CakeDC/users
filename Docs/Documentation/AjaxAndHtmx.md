@@ -239,6 +239,10 @@ only while the feature is on, e.g. in your layout `<head>`:
 > set the config the glue reads — `window.CakeDCUsersReCaptcha = {version: 2|3, siteKey: '<key>'}`
 > (the glue gates every path on it) — or disable reCaptcha for that flow.
 
+> **Password meter in the modal flow:** for the same reason, a page that loads the `register` or
+> `changePassword` form into a modal must load the script of the meter:
+> `$this->Html->script('CakeDC/Users.pswmeter')`. Without it the form works, but shows no meter.
+
 FormProtection & CSRF
 ---------------------
 The plugin protects its forms with CakePHP's `FormProtection` (field tampering). The HTMX channel

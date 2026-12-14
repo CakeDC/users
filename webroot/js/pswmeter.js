@@ -11,8 +11,9 @@
  */
 function passwordStrengthMeter(opts) {
 
-	// Add styles inside body
-	const customStyles = document.createElement('style')
+	// Add styles inside body, only once
+	const customStyles = document.getElementById('pswmeter-styles') || document.createElement('style')
+	customStyles.id = 'pswmeter-styles'
 	document.body.prepend(customStyles)
 	customStyles.innerHTML = `
 		${opts.containerElement} {
@@ -127,7 +128,14 @@ function passwordStrengthMeter(opts) {
 
 }
 window.addEventListener("load",init);
+// HTMX replaces the form without loading the page again, so the new one needs its meter
+document.addEventListener("htmx:afterSettle",init);
 function init() {
+    const container = document.getElementById("pswmeter");
+    // No form in the page (it may come later, in a modal), or its meter is already running
+    if (!container || container.childElementCount > 0) {
+        return;
+    }
     // Run pswmeter with options
     const myPassMeter = passwordStrengthMeter({
         containerElement: '#pswmeter',
