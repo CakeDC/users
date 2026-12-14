@@ -30,7 +30,7 @@ trait ProfileTrait
      * @param mixed $id Profile id object.
      * @return mixed
      */
-    public function profile(mixed $id = null): mixed
+    public function profile($id = null): mixed
     {
         $identity = $this->getRequest()->getAttribute('identity');
         $identity ??= [];

@@ -206,7 +206,7 @@ trait PasswordManagementTrait
      * @param mixed $id of the user record.
      * @return \Cake\Http\Response|null.
      */
-    public function resetOneTimePasswordAuthenticator(mixed $id = null): ?Response
+    public function resetOneTimePasswordAuthenticator($id = null): ?Response
     {
         if ($this->getRequest()->is('post')) {
             try {
