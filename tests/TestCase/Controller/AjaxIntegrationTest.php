@@ -364,6 +364,44 @@ class AjaxIntegrationTest extends TestCase
         $this->assertTrue($user->created->isToday());
     }
 
+    public function testJsonBodyIsAccepted(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->postJsonBody('/login', ['username' => 'user-2', 'password' => '12345']);
+        $this->assertResponseCode(200);
+        $this->assertTrue($this->jsonBody()['success']);
+    }
+
+    public function testJsonBodyRegister(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->postJsonBody('/register', [
+            'username' => 'json-user',
+            'email' => 'json-user@example.com',
+            'password' => 'password',
+            'password_confirm' => 'password',
+            'tos' => true,
+        ]);
+        $this->assertResponseCode(200);
+        $this->assertTrue($this->jsonBody()['success']);
+    }
+
+    public function testJsonBodyWithWrongTypesIsAValidationError(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->postJsonBody('/register', [
+            'username' => 'json-user',
+            'email' => 'json-user@example.com',
+            'password' => ['password'],
+            'password_confirm' => ['password'],
+            'tos' => ['1'],
+        ]);
+
+        $this->assertResponseCode(422);
+        $this->assertFalse($this->jsonBody()['success']);
+        $this->assertArrayHasKey('password', $this->jsonBody()['errors']);
+    }
+
     public function testJsonPostNeedsFormProtectionByDefault(): void
     {
         $this->enableAjax();
@@ -742,6 +780,22 @@ class AjaxIntegrationTest extends TestCase
         EventManager::instance()->on('TestApp.afterPluginBootstrap', function (): void {
             Configure::write('OneTimePasswordAuthenticator.login', true);
         });
+    }
+
+    /**
+     * Post a JSON body, the test application loads the BodyParserMiddleware.
+     *
+     * @param string $url Url.
+     * @param array $data Data to encode.
+     * @return void
+     */
+    protected function postJsonBody(string $url, array $data): void
+    {
+        $this->configRequest([
+            'headers' => ['Accept' => 'application/json', 'Content-Type' => 'application/json'],
+            'input' => (string)json_encode($data),
+        ]);
+        $this->post($url);
     }
 
     protected function jsonBody(): array
