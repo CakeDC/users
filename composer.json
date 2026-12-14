@@ -103,7 +103,12 @@
         },
         "audit": {
             "ignore": {
-                "firebase/php-jwt": "The versions for PHP 7.4 have security advisories. It is a dev dependency here, needed to run the tests"
+                "firebase/php-jwt": "The versions for PHP 7.4 have security advisories. It is a dev dependency here, needed to run the tests",
+                "laminas/laminas-diactoros": "Version 2 has security advisories. CakePHP 4 needs it, so the tests cannot run without it",
+                "spomky-labs/cbor-php": "It is a dependency of webauthn-lib 3, only used here to run the tests",
+                "web-auth/cose-lib": "It is a dependency of webauthn-lib 3, only used here to run the tests",
+                "web-auth/metadata-service": "It is a dependency of webauthn-lib 3, only used here to run the tests",
+                "web-auth/webauthn-lib": "Version 3 has security advisories. It is a dev dependency here, needed to run the tests"
             }
         }
     }
