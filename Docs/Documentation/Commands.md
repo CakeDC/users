@@ -91,8 +91,8 @@ bin/cake users password_email the.target.username
 ```
 
 A link to reset the password is sent to the user. Set `App.fullBaseUrl` in your application before
-using this command: there is no request to take the host from, so without it the link in the email
-has no domain and the user cannot open it.
+using this command: there is no request to take the host from, and CakePHP 6 throws an exception
+when it is empty.
 
 reset_all_passwords
 -------------------
