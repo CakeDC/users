@@ -4,8 +4,13 @@ declare(strict_types=1);
 namespace CakeDC\Users\Test\TestCase\Command;
 
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
+use Cake\Mailer\Mailer;
+use Cake\Mailer\TransportFactory;
 use Cake\ORM\TableRegistry;
+use Cake\Routing\Router;
+use Cake\TestSuite\EmailTrait;
 use Cake\TestSuite\TestCase;
+use Cake\TestSuite\TestEmailTransport;
 
 /**
  * CakeDC\Users\Command\UsersPasswordEmailCommand Test Case
@@ -15,6 +20,7 @@ use Cake\TestSuite\TestCase;
 class UsersPasswordEmailCommandTest extends TestCase
 {
     use ConsoleIntegrationTestTrait;
+    use EmailTrait;
 
     /**
      * @inheritDoc
@@ -23,6 +29,40 @@ class UsersPasswordEmailCommandTest extends TestCase
         'plugin.CakeDC/Users.Users',
         'plugin.CakeDC/Users.SocialAccounts',
     ];
+
+    /**
+     * @var string
+     */
+    protected string $fullBaseBackup;
+
+    /**
+     * @inheritDoc
+     */
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->fullBaseBackup = Router::fullBaseUrl();
+        Router::fullBaseUrl('http://users.test');
+        TransportFactory::drop('default');
+        TransportFactory::setConfig('default', ['className' => 'Debug']);
+        Mailer::drop('default');
+        Mailer::setConfig('default', [
+            'transport' => 'default',
+            'from' => 'cakedc@example.com',
+        ]);
+        TestEmailTransport::replaceAllTransports();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function tearDown(): void
+    {
+        Mailer::drop('default');
+        TransportFactory::drop('default');
+        Router::fullBaseUrl($this->fullBaseBackup);
+        parent::tearDown();
+    }
 
     /**
      * Test execute method
@@ -49,6 +89,12 @@ class UsersPasswordEmailCommandTest extends TestCase
         $this->assertNotEquals($user->token, $userAfter->token);
         $this->assertNotEmpty($userAfter->token_expires);
         $this->assertNotEquals($user->token_expires, $userAfter->token_expires);
+
+        // The reset password email must actually be sent
+        $this->assertMailCount(1);
+        $this->assertMailSentTo('user-3@test.com');
+        $this->assertMailSubjectContains('Your reset password link');
+        $this->assertMailContains('http://users.test/users/reset-password/' . $userAfter->token);
     }
 
     /**

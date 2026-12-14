@@ -90,7 +90,9 @@ Request password reset via e-mail:
 bin/cake users password_email the.target.username
 ```
 
-A link to reset the password is sent to the user.
+A link to reset the password is sent to the user. Set `App.fullBaseUrl` in your application before
+using this command: there is no request to take the host from, and CakePHP 6 throws an exception
+when it is empty.
 
 reset_all_passwords
 -------------------
