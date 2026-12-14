@@ -217,7 +217,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * Test that the magic link token is never part of a serialized user
+     * Test that the magic link token is hidden from toArray() and JSON
      *
      * @return void
      */
@@ -229,6 +229,6 @@ class UserTest extends TestCase
         $this->assertSame('magic-link-token', $this->User->login_token);
         $this->assertArrayNotHasKey('login_token', $this->User->toArray());
         $this->assertArrayNotHasKey('login_token_date', $this->User->toArray());
-        $this->assertStringNotContainsString('magic-link-token', (string)json_encode($this->User));
+        $this->assertStringNotContainsString('login_token', (string)json_encode($this->User));
     }
 }

@@ -4,7 +4,9 @@ Releases for CakePHP 5
 -------------
 * 16.1.1
   * Hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
-  * Apps overriding `$_hidden` in their User entity should add both fields
+  * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates
+  * The mailer no longer changes the hidden fields of the user it receives
+  * Apps with their own `$_hidden`, or with a User entity that does not extend the plugin's, should hide both fields
 * 16.1.0
   * Escape user names in the profile page and the HTML account emails
   * Apps overriding those templates should apply the same escaping
