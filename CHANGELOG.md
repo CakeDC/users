@@ -2,6 +2,9 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* 15.1.6
+  * Hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
+  * Apps overriding `$_hidden` in their User entity should add both fields
 * 15.1.5
   * Preserve an existing user's role when linking a social account for the first time
   * Update SimpleCrudTraitIntegrationTest postLink assertions for CakePHP 5.4
