@@ -160,7 +160,7 @@ class PasswordBehavior extends BaseTokenBehavior
         }
 
         if (!empty($user->current_password)) {
-            if (!$user->checkPassword($user->current_password, $currentUser->get('password'))) {
+            if (!$user->checkPassword((string)$user->current_password, $currentUser->get('password'))) {
                 throw new WrongPasswordException(__d('cake_d_c/users', 'The current password does not match'));
             }
             if ($user->current_password === $user->password_confirm) {

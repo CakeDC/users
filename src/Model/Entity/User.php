@@ -69,14 +69,14 @@ class User extends Entity
     ];
 
     /**
-     * A JSON body can send any type, only scalars can be a password.
+     * A JSON body can send any type, only text and integers can be a password.
      *
      * @param mixed $password password that will be set.
      * @return string|bool|null
      */
     protected function _setPassword(mixed $password): string|bool|null
     {
-        return is_scalar($password) ? $this->hashPassword((string)$password) : null;
+        return is_string($password) || is_int($password) ? $this->hashPassword((string)$password) : null;
     }
 
     /**
@@ -85,7 +85,7 @@ class User extends Entity
      */
     protected function _setConfirmPassword(mixed $password): string|bool|null
     {
-        return is_scalar($password) ? $this->hashPassword((string)$password) : null;
+        return is_string($password) || is_int($password) ? $this->hashPassword((string)$password) : null;
     }
 
     /**

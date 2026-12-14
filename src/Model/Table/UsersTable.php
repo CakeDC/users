@@ -116,6 +116,12 @@ class UsersTable extends Table
             ->requirePresence('password', 'create')
             ->notBlank('password')
             ->add('password', [
+                // A JSON body can send any type, true would be saved as the password "1"
+                'password_type' => [
+                    'rule' => fn(mixed $value): bool => is_string($value) || is_int($value),
+                    'message' => __d('cake_d_c/users', 'The password must be a text'),
+                    'last' => true,
+                ],
                 'password_confirm_check' => [
                     'rule' => ['compareWith', 'password_confirm'],
                     'message' => __d(

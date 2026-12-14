@@ -81,10 +81,13 @@ class DefaultRedirectHandler extends CakeRedirectHandler
      */
     protected function isUsersJsonRequest(ServerRequestInterface $request): bool
     {
+        // Same check as AjaxRedirectMiddleware, the header means nothing when HTMX is disabled
+        $isHtmx = Configure::read('Users.Ajax.htmx') !== false && $request->hasHeader('HX-Request');
+
         return $request instanceof ServerRequest
             && Configure::read('Users.Ajax.enabled')
             && UsersUrl::isUsersController($request)
-            && !$request->hasHeader('HX-Request')
+            && !$isHtmx
             && $request->is('json');
     }
 
