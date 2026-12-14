@@ -3,10 +3,12 @@ Changelog
 Releases for CakePHP 5
 -------------
 * 17.1.2
-  * Hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
+  * Security fix: hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
   * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates
   * The mailer no longer changes the hidden fields of the user it receives
   * Apps with their own `$_hidden`, or with a User entity that does not extend the plugin's, should hide both fields
+  * Security fix: print the link of a social account in the profile page only when it is http or https
+  * Apps overriding the profile template should apply the same check
 * 17.1.1
   * Escape user names in the profile page and the HTML account emails
   * Apps overriding those templates should apply the same escaping
