@@ -2,6 +2,8 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* Unreleased
+  * Fix `bin/cake users password_email`, it changed the token but never sent the email. Set `App.fullBaseUrl` in your application to use it, the link of the email needs it
 * 17.1.2
   * Security fix: hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
   * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates
