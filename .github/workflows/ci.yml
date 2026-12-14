@@ -7,11 +7,6 @@ on:
     branches:
       - '*'
 
-env:
-  # webauthn-lib 4 has security advisories and composer refuses to install it.
-  # It is only a dev dependency here, needed to run the tests.
-  COMPOSER_NO_SECURITY_BLOCKING: 1
-
 jobs:
   testsuite:
     runs-on: ubuntu-22.04
