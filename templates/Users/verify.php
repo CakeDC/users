@@ -1,5 +1,5 @@
-<?php // Full page wraps the form in the #ajax-login-container swap target; the HTMX
-      // fragment re-render (swapped *into* that container) omits the wrapper. ?>
+<?php // Wraps the form in the #ajax-login-container swap target, except when the
+      // response is swapped *into* the container the page already has. ?>
 <?php if (($ajaxEnabled ?? false) && !($ajaxFragment ?? false)) : ?>
 <div id="ajax-login-container">
 <?php endif; ?>

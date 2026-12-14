@@ -33,15 +33,45 @@ class AjaxResponseComponentTest extends TestCase
 
     public function testHtmxSetsAjaxLayoutAndFlag(): void
     {
-        $request = (new ServerRequest())->withHeader('HX-Request', 'true');
+        $request = (new ServerRequest())
+            ->withHeader('HX-Request', 'true')
+            ->withHeader('HX-Target', 'ajax-login-container');
         [$controller, $component] = $this->makeComponent($request);
 
         $component->beforeRender(new Event('Controller.beforeRender', $controller));
 
         $this->assertSame('ajax', $controller->viewBuilder()->getLayout());
         $this->assertTrue($controller->viewBuilder()->getVar('ajaxEnabled'));
-        // An HTMX request re-renders only the fragment, so the outer wrapper is omitted.
+        // Swapped into the container of the page, so the outer wrapper is omitted.
         $this->assertTrue($controller->viewBuilder()->getVar('ajaxFragment'));
+    }
+
+    public function testHtmxHistoryRestoreGetsTheFullPage(): void
+    {
+        $request = (new ServerRequest())
+            ->withHeader('HX-Request', 'true')
+            ->withHeader('HX-History-Restore-Request', 'true');
+        [$controller, $component] = $this->makeComponent($request);
+
+        $component->beforeRender(new Event('Controller.beforeRender', $controller));
+
+        $this->assertNotSame('ajax', $controller->viewBuilder()->getLayout());
+        $this->assertFalse($controller->viewBuilder()->getVar('ajaxFragment'));
+    }
+
+    public function testJsonGetIsNotAFailureBecauseOfAnOlderErrorFlash(): void
+    {
+        $request = (new ServerRequest())->withHeader('Accept', 'application/json');
+        $request->getSession()->write('Flash.flash', [
+            ['message' => 'From another page', 'key' => 'flash', 'element' => 'flash/error', 'params' => []],
+        ]);
+        [$controller, $component] = $this->makeComponent($request);
+
+        $component->beforeRender(new Event('Controller.beforeRender', $controller));
+
+        $this->assertSame(200, $controller->getResponse()->getStatusCode());
+        $this->assertTrue($controller->viewBuilder()->getVar('success'));
+        $this->assertSame('error', $controller->viewBuilder()->getVar('flash')['type']);
     }
 
     public function testNormalRequestKeepsHtmlViewAndMarksFullPage(): void

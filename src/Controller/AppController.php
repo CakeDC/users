@@ -42,8 +42,9 @@ class AppController extends BaseController
     }
 
     /**
-     * Skip FormProtection only for JSON-negotiated ajax requests (field-locking is
-     * meaningless without a server-rendered form). CSRF protection still applies.
+     * Skip FormProtection only for JSON-negotiated ajax requests, and only when the
+     * application asked for it: the client chooses the Accept header, so this opens
+     * every plugin form to fields it does not render.
      *
      * @return bool
      */

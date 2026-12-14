@@ -97,6 +97,8 @@ trait PasswordManagementTrait
                     $this->getRequest()->getData(),
                     [
                         'validate' => 'current',
+                        // accessibleFields only opens fields, this is what keeps others out
+                        'fields' => ['current_password', 'password', 'password_confirm'],
                         'accessibleFields' => [
                             'current_password' => true,
                             'password' => true,
