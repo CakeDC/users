@@ -3,6 +3,7 @@ Changelog
 Releases for CakePHP 6
 -------------
 * Unreleased
+  * Fix the two-factor verify button showing its icon markup as text in CakePHP 6
   * Add opt-in JSON and HTMX responses to login, register, profile, the password forms and the two-factor verification (see [Ajax, JSON & HTMX Responses](Docs/Documentation/AjaxAndHtmx.md))
   * Security fix: hide `login_token` and `login_token_date` when a user is serialized. Apps with their own `$hidden`, or with a User entity that does not extend the plugin's, should hide both fields
   * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates

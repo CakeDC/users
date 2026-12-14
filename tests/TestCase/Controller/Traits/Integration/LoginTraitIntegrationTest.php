@@ -214,6 +214,27 @@ class LoginTraitIntegrationTest extends TestCase
     }
 
     /**
+     * The verify button shows its icon instead of the escaped markup
+     *
+     * @return void
+     */
+    public function testVerifyButtonIconIsNotEscaped()
+    {
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function () {
+            Configure::write(['OneTimePasswordAuthenticator.login' => true]);
+        });
+        $user = TableRegistry::getTableLocator()
+            ->get('CakeDC/Users.Users')
+            ->get('00000000-0000-0000-0000-000000000002');
+        $this->session(['temporarySession' => ['id' => $user->id, 'email' => $user->email, 'secret_verified' => true]]);
+
+        $this->get('/verify');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('<span class="glyphicon glyphicon-log-in" aria-hidden="true"></span> Verify</button>');
+    }
+
+    /**
      * Test login action with post request
      *
      * @return void
