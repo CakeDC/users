@@ -48,8 +48,9 @@
                     <tbody>
                     <?php
                     foreach ($user->social_accounts as $socialAccount):
-                        $escapedUsername = h($socialAccount->username);
-                        $linkText = empty($escapedUsername) ? __d('cake_d_c/users', 'Link to {0}', h($socialAccount->provider)) : h($socialAccount->username)
+                        $linkText = $socialAccount->username ?: __d('cake_d_c/users', 'Link to {0}', $socialAccount->provider);
+                        // the url may come from the user, never print other schemes like javascript:
+                        $isWebLink = preg_match('#^https?://#i', (string)$socialAccount->link) === 1;
                         ?>
                         <tr>
                             <td><?=
@@ -60,7 +61,7 @@
                             </td>
                             <td><?= h($socialAccount->provider) ?></td>
                             <td><?=
-                                $socialAccount->link && $socialAccount->link != '#' ? $this->Html->link(
+                                $isWebLink ? $this->Html->link(
                                     $linkText,
                                     $socialAccount->link,
                                     ['target' => '_blank']
