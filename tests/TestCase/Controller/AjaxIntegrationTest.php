@@ -402,6 +402,56 @@ class AjaxIntegrationTest extends TestCase
         $this->assertArrayHasKey('password', $this->jsonBody()['errors']);
     }
 
+    public function testJsonRegisterOnlyAcceptsTextOrIntegerPasswords(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->postJsonBody('/register', [
+            'username' => 'json-user',
+            'email' => 'json-user@example.com',
+            'password' => true,
+            'password_confirm' => true,
+            'tos' => true,
+        ]);
+
+        $this->assertResponseCode(422);
+        $this->assertArrayHasKey('password', $this->jsonBody()['errors']);
+        $this->assertFalse(
+            TableRegistry::getTableLocator()->get('CakeDC/Users.Users')->exists(['username' => 'json-user']),
+        );
+    }
+
+    public function testJsonChangePasswordOnlyAcceptsTextOrIntegerPasswords(): void
+    {
+        $users = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $userId = '00000000-0000-0000-0000-000000000002';
+        $password = $users->get($userId)->password;
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->loginAs($userId);
+        $this->postJsonBody('/users/change-password', [
+            'current_password' => '12345',
+            'password' => true,
+            'password_confirm' => true,
+        ]);
+
+        $this->assertResponseCode(422);
+        $this->assertArrayHasKey('password', $this->jsonBody()['errors']);
+        $this->assertSame($password, $users->get($userId)->password);
+    }
+
+    public function testJsonChangePasswordRejectsAnInvalidCurrentPassword(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->loginAs('00000000-0000-0000-0000-000000000002');
+        $this->postJsonBody('/users/change-password', [
+            'current_password' => true,
+            'password' => 'new-password',
+            'password_confirm' => 'new-password',
+        ]);
+
+        $this->assertResponseCode(422);
+        $this->assertFalse($this->jsonBody()['success']);
+    }
+
     public function testJsonPostNeedsFormProtectionByDefault(): void
     {
         $this->enableAjax();
@@ -652,6 +702,23 @@ class AjaxIntegrationTest extends TestCase
         $this->assertResponseContains('hx-post="/subdir/register?lang=es"');
     }
 
+    public function testHtmxFormIsAcceptedUnderTheBasePathOfTheApplication(): void
+    {
+        $this->enableAjax();
+        Configure::write('App.base', '/subdir');
+        $this->get('/register?lang=es');
+        $this->assertResponseOk();
+        [$postUrl, $data] = $this->servedForm();
+        $this->assertSame('/subdir/register?lang=es', $postUrl);
+
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        // The test client adds App.base to the url, as it does in the get() above
+        $this->post(substr($postUrl, strlen('/subdir')), $data);
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('The user could not be saved');
+    }
+
     public function testJsonWithoutSessionReturns401(): void
     {
         $this->enableAjax();
@@ -678,6 +745,26 @@ class AjaxIntegrationTest extends TestCase
         $body = $this->jsonBody();
         $this->assertFalse($body['success']);
         $this->assertStringContainsString('You are not authorized', $body['error']);
+    }
+
+    public function testJsonWithHtmxHeaderReturns401WhenHtmxIsDisabled(): void
+    {
+        $this->enableAjax(['htmx' => false]);
+        $this->configRequest(['headers' => ['Accept' => 'application/json', 'HX-Request' => 'true']]);
+        $this->get('/users/index');
+
+        $this->assertResponseCode(401);
+        $this->assertFalse($this->jsonBody()['success']);
+    }
+
+    public function testHtmxWithoutSessionIsRedirectedByHtmx(): void
+    {
+        $this->enableAjax();
+        $this->configRequest(['headers' => ['Accept' => 'application/json', 'HX-Request' => 'true']]);
+        $this->get('/users/index');
+
+        $this->assertResponseCode(200);
+        $this->assertHeaderContains('HX-Redirect', '/login');
     }
 
     public function testUnauthorizedPageStillRedirects(): void
