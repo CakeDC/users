@@ -110,13 +110,18 @@ trait RegisterTrait
             'activation_date',
             'active',
             'api_token',
+            'created',
+            'last_login',
             'lockout_time',
             'login_token',
             'login_token_date',
+            'modified',
             'secret',
             'secret_verified',
+            'social_accounts',
             'token',
             'token_expires',
+            'tos_date',
         ]));
         $userSaved = $usersTable->getBehavior('Register')->register($user, $requestData, $options);
         $errors = \collection($user->getErrors())->unfold()->toArray();

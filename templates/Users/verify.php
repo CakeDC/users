@@ -8,7 +8,9 @@
         <div class="col-xs-offset-1 col-xs-10 col-sm-offset-2 col-sm-8 col-md-6 col-md-offset-3">
             <div class="users form well well-lg">
                 <?= $this->Form->create(null, ($ajaxEnabled ?? false) ? [
-                    'hx-post' => $this->Url->build(['action' => 'verify']),
+                    // Same url as the form action, the FormProtection token is bound to it.
+                    // Not escaped here because the form helper escapes the attributes.
+                    'hx-post' => $this->Url->build($this->getRequest()->getRequestTarget(), ['escape' => false]),
                     'hx-target' => '#ajax-login-container',
                     'hx-swap' => 'innerHTML',
                 ] : []) ?>

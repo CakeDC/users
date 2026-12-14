@@ -141,6 +141,9 @@ $config = [
             // Master opt-in switch. When false the AjaxResponseComponent and
             // AjaxRedirectMiddleware are never loaded; behavior is unchanged.
             'enabled' => false,
+            // Submit the plugin forms with HTMX. Set it to false to use only JSON, the
+            // pages are then rendered as if the feature were disabled.
+            'htmx' => true,
             // Skip FormProtection for JSON-negotiated requests. Needed by clients that
             // build the request body themselves, but any client can then post fields
             // the forms do not render. Read the docs before enabling it.

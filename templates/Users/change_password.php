@@ -6,10 +6,9 @@
 <div class="users form">
     <?= $this->Flash->render('auth') ?>
     <?= $this->Form->create($user, ($ajaxEnabled ?? false) ? [
-        // Keep the pass args so a superuser posts back to /change-password/{id}.
-        'hx-post' => $this->Url->build(
-            ['action' => 'changePassword'] + (array)$this->getRequest()->getParam('pass'),
-        ),
+        // Same url as the form action, the FormProtection token is bound to it.
+        // Not escaped here because the form helper escapes the attributes.
+        'hx-post' => $this->Url->build($this->getRequest()->getRequestTarget(), ['escape' => false]),
         'hx-target' => '#ajax-login-container',
         'hx-swap' => 'innerHTML',
     ] : []) ?>
