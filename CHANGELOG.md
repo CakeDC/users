@@ -2,6 +2,9 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* 14.3.7
+  * Escape user names in the profile page and the HTML account emails
+  * Apps overriding those templates should apply the same escaping
 * 14.3.6
   * Preserve an existing user's role when linking a social account for the first time
   * Update SimpleCrudTraitIntegrationTest postLink assertions for CakePHP 5.4
