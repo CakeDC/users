@@ -8,6 +8,7 @@ Releases for CakePHP 5
   * `changePassword` saves only the password
   * A `register` request without the reCaptcha token is an invalid reCaptcha, not an error 500
   * `Users.reCaptcha.version` can also be the string `'3'`
+  * Fix `bin/cake users password_email`, it changed the token but never sent the email. Set `App.fullBaseUrl` in your application to use it, the link of the email needs it
 * 17.1.2
   * Security fix: hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
   * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates
