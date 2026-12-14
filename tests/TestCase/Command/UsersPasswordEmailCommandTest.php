@@ -7,6 +7,7 @@ use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
 use Cake\Mailer\Mailer;
 use Cake\Mailer\TransportFactory;
 use Cake\ORM\TableRegistry;
+use Cake\Routing\Router;
 use Cake\TestSuite\EmailTrait;
 use Cake\TestSuite\TestCase;
 use Cake\TestSuite\TestEmailTransport;
@@ -30,11 +31,18 @@ class UsersPasswordEmailCommandTest extends TestCase
     ];
 
     /**
+     * @var string
+     */
+    protected string $fullBaseBackup;
+
+    /**
      * @inheritDoc
      */
     public function setUp(): void
     {
         parent::setUp();
+        $this->fullBaseBackup = Router::fullBaseUrl();
+        Router::fullBaseUrl('http://users.test');
         TransportFactory::drop('default');
         TransportFactory::setConfig('default', ['className' => 'Debug']);
         Mailer::drop('default');
@@ -52,6 +60,7 @@ class UsersPasswordEmailCommandTest extends TestCase
     {
         Mailer::drop('default');
         TransportFactory::drop('default');
+        Router::fullBaseUrl($this->fullBaseBackup);
         parent::tearDown();
     }
 
@@ -85,6 +94,7 @@ class UsersPasswordEmailCommandTest extends TestCase
         $this->assertMailCount(1);
         $this->assertMailSentTo('user-3@test.com');
         $this->assertMailSubjectContains('Your reset password link');
+        $this->assertMailContains('http://users.test/users/reset-password/' . $userAfter->token);
     }
 
     /**
