@@ -97,6 +97,11 @@
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "audit": {
+            "ignore": {
+                "web-auth/webauthn-lib": "Version 4 has security advisories. It is a dev dependency here, needed to run the tests"
+            }
         }
     }
 }
