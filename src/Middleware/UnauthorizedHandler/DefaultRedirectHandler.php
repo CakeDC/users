@@ -21,6 +21,7 @@ use Cake\Core\Configure;
 use Cake\Http\ServerRequest;
 use Cake\Http\Session;
 use Cake\Routing\Router;
+use CakeDC\Users\Utility\UsersUrl;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -64,8 +65,30 @@ class DefaultRedirectHandler extends CakeRedirectHandler
             $options['request'] = $request;
             $this->addFlashMessage($session, $options);
         }
+        if ($this->isUsersJsonRequest($request)) {
+            // AjaxRedirectMiddleware moves the location to the body
+            return $response->withStatus($request->getAttribute('identity') ? 403 : 401);
+        }
 
         return $response;
+    }
+
+    /**
+     * Is it a JSON request to the Users controller, with the ajax responses enabled?
+     *
+     * @param \Psr\Http\Message\ServerRequestInterface $request The request.
+     * @return bool
+     */
+    protected function isUsersJsonRequest(ServerRequestInterface $request): bool
+    {
+        // Same check as AjaxRedirectMiddleware, the header means nothing when HTMX is disabled
+        $isHtmx = Configure::read('Users.Ajax.htmx') !== false && $request->hasHeader('HX-Request');
+
+        return $request instanceof ServerRequest
+            && Configure::read('Users.Ajax.enabled')
+            && UsersUrl::isUsersController($request)
+            && !$isHtmx
+            && $request->is('json');
     }
 
     /**

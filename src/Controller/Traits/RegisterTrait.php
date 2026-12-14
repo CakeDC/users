@@ -105,6 +105,24 @@ trait RegisterTrait
             return;
         }
 
+        // Columns managed by the plugin, a registration request must never set them
+        $requestData = array_diff_key($requestData, array_flip([
+            'activation_date',
+            'active',
+            'api_token',
+            'created',
+            'last_login',
+            'lockout_time',
+            'login_token',
+            'login_token_date',
+            'modified',
+            'secret',
+            'secret_verified',
+            'social_accounts',
+            'token',
+            'token_expires',
+            'tos_date',
+        ]));
         $userSaved = $usersTable->getBehavior('Register')->register($user, $requestData, $options);
         $errors = \collection($user->getErrors())->unfold()->toArray();
         if (!$userSaved && Configure::read('Users.Registration.showVerboseError') && count($errors) > 0) {
@@ -133,8 +151,11 @@ trait RegisterTrait
             return true;
         }
 
+        // A request without the token (a JSON client) is an invalid reCaptcha
+        $token = $this->getRequest()->getData('g-recaptcha-response');
+
         return $this->validateReCaptcha(
-            $this->getRequest()->getData('g-recaptcha-response'),
+            is_string($token) ? $token : '',
             $this->getRequest()->clientIp(),
         );
     }
