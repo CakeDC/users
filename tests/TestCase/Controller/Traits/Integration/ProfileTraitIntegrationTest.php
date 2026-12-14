@@ -76,4 +76,57 @@ class ProfileTraitIntegrationTest extends TestCase
         $this->assertRedirect('/profile');
         $this->assertFlashMessage('Password has been changed successfully');
     }
+
+    /**
+     * Test the full name of another user's profile is escaped
+     *
+     * @return void
+     */
+    public function testProfileOfOtherUserEscapesFullName()
+    {
+        $usersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $otherUser = $usersTable->get('00000000-0000-0000-0000-000000000002');
+        $otherUser->first_name = '<b id="marker">first</b>';
+        $otherUser->last_name = 'last & <i>2</i>';
+        $usersTable->saveOrFail($otherUser);
+
+        $user = $usersTable->get('00000000-0000-0000-0000-000000000001');
+        $this->session(['Auth' => $user]);
+        $this->get('/profile/00000000-0000-0000-0000-000000000002');
+        $this->assertResponseOk();
+        $this->assertResponseContains(
+            '<span class="full_name">&lt;b id=&quot;marker&quot;&gt;first&lt;/b&gt; last &amp; &lt;i&gt;2&lt;/i&gt;</span>',
+        );
+        $this->assertResponseNotContains('<b id="marker">');
+    }
+
+    /**
+     * Test only web links of the social accounts are printed, the url may come from the user
+     *
+     * @return void
+     */
+    public function testProfileSocialAccountLinks()
+    {
+        $accountsTable = TableRegistry::getTableLocator()->get('CakeDC/Users.SocialAccounts');
+        $userId = '00000000-0000-0000-0000-000000000001';
+        $accounts = $accountsTable->find()->where(['user_id' => $userId])->order('id')->all()->toList();
+        $this->assertGreaterThanOrEqual(2, count($accounts));
+        $accountsTable->updateAll(
+            ['link' => 'javascript:alert(1)', 'username' => 'script-link'],
+            ['id' => $accounts[0]->id],
+        );
+        $accountsTable->updateAll(
+            ['link' => 'https://example.com/me', 'username' => 'Tom & <b>Co</b>'],
+            ['id' => $accounts[1]->id],
+        );
+
+        $user = TableRegistry::getTableLocator()->get('CakeDC/Users.Users')->get($userId);
+        $this->session(['Auth' => $user]);
+        $this->get('/profile');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('javascript:alert');
+        $this->assertResponseContains(
+            '<a href="https://example.com/me" target="_blank">Tom &amp; &lt;b&gt;Co&lt;/b&gt;</a>',
+        );
+    }
 }
