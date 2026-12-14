@@ -12,9 +12,20 @@
 use Cake\Core\Configure;
 
 ?>
+<?php // Wraps the form in the #ajax-login-container swap target, except when the
+      // response is swapped *into* the container the page already has. ?>
+<?php if (($ajaxEnabled ?? false) && !($ajaxFragment ?? false)) : ?>
+<div id="ajax-login-container">
+<?php endif; ?>
 <div class="users form">
     <?= $this->Flash->render('auth') ?>
-    <?= $this->Form->create() ?>
+    <?= $this->Form->create(null, ($ajaxEnabled ?? false) ? [
+        // Same url as the form action, the FormProtection token is bound to it.
+        // Not escaped here because the form helper escapes the attributes.
+        'hx-post' => $this->Url->build($this->getRequest()->getRequestTarget(), ['escape' => false]),
+        'hx-target' => '#ajax-login-container',
+        'hx-swap' => 'innerHTML',
+    ] : []) ?>
     <fieldset>
         <legend><?= __d('cake_d_c/users', 'Please enter your username and password') ?></legend>
         <?= $this->Form->control('username', ['label' => __d('cake_d_c/users', 'Username'), 'required' => true, 'autofocus' => 'autofocus']) ?>
@@ -52,3 +63,6 @@ use Cake\Core\Configure;
     <?= $this->User->button(__d('cake_d_c/users', 'Login')); ?>
     <?= $this->Form->end() ?>
 </div>
+<?php if (($ajaxEnabled ?? false) && !($ajaxFragment ?? false)) : ?>
+</div>
+<?php endif; ?>

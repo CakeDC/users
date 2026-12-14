@@ -60,6 +60,8 @@ class User extends Entity
     protected array $hidden = [
         'additional_data',
         'api_token',
+        'login_token',
+        'login_token_date',
         'password',
         'secret',
         'token',
@@ -67,28 +69,30 @@ class User extends Entity
     ];
 
     /**
-     * @param string $password password that will be set.
-     * @return string|bool
+     * A JSON body can send any type, only text and integers can be a password.
+     *
+     * @param mixed $password password that will be set.
+     * @return string|bool|null
      */
-    protected function _setPassword(string $password): string|bool
+    protected function _setPassword(mixed $password): string|bool|null
     {
-        return $this->hashPassword($password);
+        return is_string($password) || is_int($password) ? $this->hashPassword((string)$password) : null;
     }
 
     /**
-     * @param string $password password that will be confirm.
-     * @return string|bool
+     * @param mixed $password password that will be confirm.
+     * @return string|bool|null
      */
-    protected function _setConfirmPassword(string $password): string|bool
+    protected function _setConfirmPassword(mixed $password): string|bool|null
     {
-        return $this->hashPassword($password);
+        return is_string($password) || is_int($password) ? $this->hashPassword((string)$password) : null;
     }
 
     /**
-     * @param string $tos tos option. It will be set the tos_date
+     * @param mixed $tos tos option. It will be set the tos_date
      * @return bool
      */
-    protected function _setTos(string|int $tos): bool
+    protected function _setTos(mixed $tos): bool
     {
         if ((bool)$tos) {
             $this->set('tos_date', DateTime::now());

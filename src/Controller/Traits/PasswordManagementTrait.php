@@ -97,6 +97,8 @@ trait PasswordManagementTrait
                     $this->getRequest()->getData(),
                     [
                         'validate' => 'current',
+                        // patchableFields only opens fields, this is what keeps others out
+                        'fields' => ['current_password', 'password', 'password_confirm'],
                         'patchableFields' => [
                             'current_password' => true,
                             'password' => true,
@@ -204,7 +206,7 @@ trait PasswordManagementTrait
      * @param mixed $id of the user record.
      * @return \Cake\Http\Response|null.
      */
-    public function resetOneTimePasswordAuthenticator(mixed $id = null): ?Response
+    public function resetOneTimePasswordAuthenticator($id = null): ?Response
     {
         if ($this->getRequest()->is('post')) {
             try {

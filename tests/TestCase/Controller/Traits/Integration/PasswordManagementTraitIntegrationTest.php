@@ -109,4 +109,24 @@ class PasswordManagementTraitIntegrationTest extends TestCase
         $this->assertResponseOk();
         $this->assertFlashMessage('If the account is valid, the system will send an instructional email to the address on record.');
     }
+
+    /**
+     * Test that a superuser can reset the two-factor secret of another user
+     *
+     * @return void
+     */
+    public function testResetOneTimePasswordAuthenticator()
+    {
+        $userId = '00000000-0000-0000-0000-000000000001';
+        $usersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $usersTable->updateAll(['secret' => 'secret', 'secret_verified' => true], ['id' => $userId]);
+        $this->session(['Auth' => $usersTable->get('00000000-0000-0000-0000-000000000002')]);
+        $this->enableSecurityToken();
+        $this->post('/users/reset-one-time-password-authenticator/' . $userId);
+
+        $this->assertRedirect('/');
+        $user = $usersTable->get($userId);
+        $this->assertNull($user->secret);
+        $this->assertFalse($user->secret_verified);
+    }
 }

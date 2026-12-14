@@ -15,6 +15,7 @@ namespace TestApp;
 
 use Cake\Core\Configure;
 use Cake\Http\BaseApplication;
+use Cake\Http\Middleware\BodyParserMiddleware;
 use Cake\Http\MiddlewareQueue;
 use Cake\Mailer\Mailer;
 use Cake\Mailer\Transport\DebugTransport;
@@ -73,7 +74,8 @@ class Application extends BaseApplication
             ->add(new AssetMiddleware([
                 'cacheTime' => Configure::read('Asset.cacheTime'),
             ]))
-            ->add(new RoutingMiddleware($this));
+            ->add(new RoutingMiddleware($this))
+            ->add(new BodyParserMiddleware());
 
         return $middlewareQueue;
     }

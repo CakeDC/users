@@ -215,4 +215,36 @@ class UserTest extends TestCase
         $this->assertEquals('20 seconds after', $this->User['token_expires']->diffForHumans($this->now));
         $this->assertNotEquals('aaa', $this->User['token']);
     }
+
+    /**
+     * Test that the magic link token is hidden from toArray() and JSON
+     *
+     * @return void
+     */
+    public function testLoginTokenIsHidden()
+    {
+        $this->User->login_token = 'magic-link-token';
+        $this->User->login_token_date = new DateTime('2026-01-01');
+
+        $this->assertSame('magic-link-token', $this->User->login_token);
+        $this->assertArrayNotHasKey('login_token', $this->User->toArray());
+        $this->assertArrayNotHasKey('login_token_date', $this->User->toArray());
+        $this->assertStringNotContainsString('login_token', (string)json_encode($this->User));
+    }
+
+    /**
+     * Test the values a JSON body can send do not break the setters
+     *
+     * @return void
+     */
+    public function testSettersAcceptAnyType(): void
+    {
+        $this->assertTrue((new User(['tos' => true]))->tos);
+        $this->assertFalse((new User(['tos' => null]))->tos);
+        $this->assertNull((new User(['password' => ['a']]))->password);
+        $this->assertNull((new User(['password' => true]))->password);
+        $this->assertNull((new User(['confirm_password' => true]))->confirm_password);
+        $this->assertNull((new User(['confirm_password' => null]))->confirm_password);
+        $this->assertTrue((new User())->checkPassword('12345', (new User(['password' => 12345]))->password));
+    }
 }
