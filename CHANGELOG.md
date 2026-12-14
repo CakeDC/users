@@ -2,7 +2,7 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
-* Unreleased
+* 17.2.0
   * Add opt-in JSON and HTMX responses to login, register, profile, the password forms and the two-factor verification (see [Ajax, JSON & HTMX Responses](Docs/Documentation/AjaxAndHtmx.md))
   * `register` ignores the columns managed by the plugin in the request data, such as `active`, `api_token`, `secret`, `token` or `tos_date`
   * `changePassword` saves only the password
