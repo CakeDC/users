@@ -16,6 +16,7 @@ namespace CakeDC\Users\Test\TestCase\Controller;
 use Cake\Core\Configure;
 use Cake\Event\EventManager;
 use Cake\Http\ServerRequest;
+use Cake\I18n\DateTime;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
@@ -30,10 +31,15 @@ class AjaxIntegrationTest extends TestCase
         'plugin.CakeDC/Users.SocialAccounts',
     ];
 
-    protected function enableAjax(): void
+    /**
+     * Headers htmx sends when one of the plugin forms is submitted.
+     */
+    protected const HTMX_SUBMIT = ['HX-Request' => 'true', 'HX-Target' => 'ajax-login-container'];
+
+    protected function enableAjax(array $config = []): void
     {
-        EventManager::instance()->on('TestApp.afterPluginBootstrap', function () {
-            Configure::write('Users.Ajax.enabled', true);
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function () use ($config): void {
+            Configure::write('Users.Ajax', ['enabled' => true] + $config + Configure::read('Users.Ajax'));
         });
     }
 
@@ -130,7 +136,7 @@ class AjaxIntegrationTest extends TestCase
 
     public function testJsonRegisterValidationErrorsReturn422(): void
     {
-        $this->enableAjax();
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
         $this->configRequest(['headers' => ['Accept' => 'application/json']]);
         // Missing required fields -> validation errors.
         $this->post('/register', ['username' => '', 'email' => '', 'password' => '']);
@@ -248,5 +254,312 @@ class AjaxIntegrationTest extends TestCase
         $this->assertFalse($body['success']);
         $this->assertNotEmpty($body['error']);
         $this->assertSame('error', $body['flash']['type']);
+    }
+
+    public function testJsonProfileOfOtherUserReturnsOnlyPublicFields(): void
+    {
+        // The profile of another user is readable by default (Users.Profile.viewOthers),
+        // so a stored magic link token in the body would allow taking over the account.
+        $victimId = '00000000-0000-0000-0000-000000000001';
+        $this->enableAjax();
+        TableRegistry::getTableLocator()->get('CakeDC/Users.Users')->updateAll(
+            ['login_token' => 'magic-link-token', 'login_token_date' => DateTime::now()],
+            ['id' => $victimId],
+        );
+        $this->loginAs('00000000-0000-0000-0000-000000000004');
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->get('/users/profile/' . $victimId);
+
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('magic-link-token');
+        $body = $this->jsonBody();
+        $this->assertFalse($body['isCurrentUser']);
+        $this->assertSame(
+            ['id', 'username', 'email', 'first_name', 'last_name', 'avatar'],
+            array_keys($body['user']),
+        );
+        $this->assertSame('user-1', $body['user']['username']);
+    }
+
+    public function testJsonProfileFieldsAreConfigurableButNeverHidden(): void
+    {
+        $this->enableAjax(['userFields' => ['username', 'role', 'login_token', 'api_token']]);
+        $this->loginAs('00000000-0000-0000-0000-000000000002');
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->get('/users/profile');
+
+        $this->assertResponseOk();
+        $this->assertSame(['username', 'role'], array_keys($this->jsonBody()['user']));
+    }
+
+    public function testJsonChangePasswordOnlySavesThePassword(): void
+    {
+        $userId = '00000000-0000-0000-0000-000000000001';
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $usersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $usersTable->updateAll(['active' => false], ['id' => $userId]);
+        $before = $usersTable->get($userId);
+        // Password reset flow: the session only holds the id of the user.
+        $this->session([
+            Configure::read('Users.Key.Session.resetPasswordUserId') => $userId,
+        ]);
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->post('/users/change-password', [
+            'password' => 'new-password',
+            'password_confirm' => 'new-password',
+            'active' => '1',
+            'email' => 'attacker@example.com',
+            'api_token' => 'attacker-token',
+        ]);
+
+        $this->assertResponseOk();
+        $this->assertTrue($this->jsonBody()['success']);
+        $after = $usersTable->get($userId);
+        $this->assertNotSame($before->password, $after->password);
+        $this->assertFalse($after->active);
+        $this->assertSame($before->email, $after->email);
+        $this->assertSame($before->api_token, $after->api_token);
+    }
+
+    public function testJsonRegisterIgnoresInternalColumns(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->post('/register', [
+            'username' => 'json-user',
+            'email' => 'json-user@example.com',
+            'password' => 'password',
+            'password_confirm' => 'password',
+            'first_name' => 'Json',
+            'tos' => '1',
+            'api_token' => 'known-api-token',
+            'secret' => 'known-secret',
+            'secret_verified' => '1',
+            'login_token' => 'known-login-token',
+            'lockout_time' => '2000-01-01 00:00:00',
+        ]);
+
+        $this->assertResponseOk();
+        $this->assertTrue($this->jsonBody()['success']);
+        $user = TableRegistry::getTableLocator()
+            ->get('CakeDC/Users.Users')
+            ->find()
+            ->where(['username' => 'json-user'])
+            ->firstOrFail();
+        $this->assertSame('Json', $user->first_name);
+        $this->assertEmpty($user->api_token);
+        $this->assertEmpty($user->secret);
+        $this->assertEmpty($user->secret_verified);
+        $this->assertEmpty($user->login_token);
+        $this->assertEmpty($user->lockout_time);
+    }
+
+    public function testJsonPostNeedsFormProtectionByDefault(): void
+    {
+        $this->enableAjax();
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->post('/register', ['username' => 'json-user']);
+
+        $this->assertResponseCode(400);
+    }
+
+    public function testJsonWrongCurrentPasswordIsReportedAsFailure(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->loginAs('00000000-0000-0000-0000-000000000002');
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->post('/users/change-password', [
+            'current_password' => 'wrong-password',
+            'password' => 'new-password',
+            'password_confirm' => 'new-password',
+        ]);
+
+        $this->assertResponseCode(422);
+        $body = $this->jsonBody();
+        $this->assertFalse($body['success']);
+        $this->assertSame('The current password does not match', $body['error']);
+        $this->assertSame('error', $body['flash']['type']);
+        $this->assertArrayNotHasKey('user', $body);
+    }
+
+    public function testJsonRegisterWithInvalidReCaptchaIsReportedAsFailure(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->enableRegistrationReCaptcha();
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->post('/register', ['username' => 'json-user']);
+
+        $this->assertResponseCode(422);
+        $body = $this->jsonBody();
+        $this->assertFalse($body['success']);
+        $this->assertSame('Invalid reCaptcha', $body['error']);
+    }
+
+    public function testJsonLoginWithTwoFactorRedirectsToVerify(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->enableTwoFactor();
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->post('/login', ['username' => 'user-2', 'password' => '12345']);
+
+        $this->assertResponseCode(200);
+        $body = $this->jsonBody();
+        $this->assertTrue($body['success']);
+        $this->assertStringContainsString('verify', $body['redirect']);
+    }
+
+    public function testHtmxLoginWithTwoFactorRedirectsToVerify(): void
+    {
+        $this->enableAjax();
+        $this->enableTwoFactor();
+        $this->configRequest(['headers' => ['HX-Request' => 'true']]);
+        $this->enableSecurityToken();
+        $this->post('/login', ['username' => 'user-2', 'password' => '12345']);
+
+        $this->assertResponseCode(200);
+        $this->assertHeaderContains('HX-Redirect', 'verify');
+    }
+
+    public function testHtmxWrongCurrentPasswordShowsTheError(): void
+    {
+        $this->enableAjax();
+        $this->loginAs('00000000-0000-0000-0000-000000000002');
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        $this->enableSecurityToken();
+        $this->post('/users/change-password', [
+            'current_password' => 'wrong-password',
+            'password' => 'new-password',
+            'password_confirm' => 'new-password',
+        ]);
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('The current password does not match');
+        $this->assertSession(null, 'Flash.flash');
+    }
+
+    public function testHtmxRegisterWithInvalidReCaptchaShowsTheError(): void
+    {
+        $this->enableAjax();
+        $this->enableRegistrationReCaptcha();
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        $this->enableSecurityToken();
+        $this->post('/register', ['username' => 'htmx-user']);
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('Invalid reCaptcha');
+    }
+
+    public function testHtmxRequestResetPasswordShowsTheMessage(): void
+    {
+        $this->enableAjax();
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        $this->enableSecurityToken();
+        $this->post('/users/request-reset-password', ['reference' => 'unknown-user']);
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('If the account is valid, the system will send an instructional email');
+    }
+
+    public function testHtmxLoginFailureShowsTheErrorOnce(): void
+    {
+        $this->enableAjax();
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        $this->enableSecurityToken();
+        $this->post('/login', ['username' => 'user-2', 'password' => 'wrong-password']);
+
+        $this->assertResponseOk();
+        $this->assertSame(
+            1,
+            substr_count($this->getBodyAsString(), 'Username or password is incorrect'),
+        );
+    }
+
+    public function testHtmxFormLoadedIntoAnotherTargetBringsItsOwnContainer(): void
+    {
+        // Modal flow: hx-get="/login" hx-target="#modal-body". htmx sends no request
+        // when a target does not exist, so the form must arrive with its container.
+        $this->enableAjax();
+        $this->configRequest(['headers' => ['HX-Request' => 'true', 'HX-Target' => 'modal-body']]);
+        $this->get('/login');
+
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('<html');
+        $this->assertResponseContains('hx-target="#ajax-login-container"');
+        $this->assertResponseContains('<div id="ajax-login-container">');
+    }
+
+    public function testHtmxSubmitDoesNotNestTheContainer(): void
+    {
+        $this->enableAjax();
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        $this->enableSecurityToken();
+        $this->post('/login', ['username' => 'user-2', 'password' => 'wrong-password']);
+
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('<div id="ajax-login-container">');
+    }
+
+    public function testHtmxBoostedNavigationReturnsTheFullPage(): void
+    {
+        $this->enableAjax();
+        $this->configRequest(['headers' => ['HX-Request' => 'true', 'HX-Boosted' => 'true']]);
+        $this->get('/login');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('<html');
+        $this->assertResponseContains('<div id="ajax-login-container">');
+    }
+
+    public function testHtmxLoginFormKeepsTheQueryString(): void
+    {
+        $this->enableAjax();
+        $this->get('/login?redirect=%2Fprofile&lang=es');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('hx-post="/login?redirect=%2Fprofile&amp;lang=es"');
+    }
+
+    public function testHtmxLoginGoesBackToTheRequestedPage(): void
+    {
+        $this->enableAjax();
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        $this->enableSecurityToken();
+        $this->post('/login?redirect=%2Fprofile', ['username' => 'user-2', 'password' => '12345']);
+
+        $this->assertResponseCode(200);
+        $this->assertHeader('HX-Redirect', 'http://example.com/profile');
+    }
+
+    /**
+     * Put the user in the session, as the authenticators do after a login.
+     *
+     * @param string $id User id.
+     * @return void
+     */
+    protected function loginAs(string $id): void
+    {
+        $user = TableRegistry::getTableLocator()->get('CakeDC/Users.Users')->get($id);
+        $this->session(['Auth' => $user]);
+    }
+
+    protected function enableRegistrationReCaptcha(): void
+    {
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function (): void {
+            Configure::write('Users.reCaptcha.key', 'test-key');
+            Configure::write('Users.reCaptcha.secret', 'test-secret');
+            Configure::write('Users.reCaptcha.registration', true);
+        });
+    }
+
+    protected function enableTwoFactor(): void
+    {
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function (): void {
+            Configure::write('OneTimePasswordAuthenticator.login', true);
+        });
+    }
+
+    protected function jsonBody(): array
+    {
+        return json_decode($this->getBodyAsString(), true);
     }
 }

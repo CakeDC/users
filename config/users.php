@@ -141,9 +141,12 @@ $config = [
             // Master opt-in switch. When false the AjaxResponseComponent and
             // AjaxRedirectMiddleware are never loaded; behavior is unchanged.
             'enabled' => false,
-            // Skip FormProtection for JSON-negotiated requests (field-locking is
-            // meaningless without a server-rendered form). CSRF stays on via header.
-            'skipFormProtectionForJson' => true,
+            // Skip FormProtection for JSON-negotiated requests. Needed by clients that
+            // build the request body themselves, but any client can then post fields
+            // the forms do not render. Read the docs before enabling it.
+            'skipFormProtectionForJson' => false,
+            // User fields returned in JSON responses. Hidden fields are never returned.
+            'userFields' => ['id', 'username', 'email', 'first_name', 'last_name', 'avatar'],
         ],
         'RememberMe' => [
             // configure Remember Me component

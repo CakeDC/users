@@ -16,7 +16,7 @@ namespace CakeDC\Users\Utility;
 use Cake\Http\Session;
 
 /**
- * Reads and classifies the first pending flash message for ajax/JSON responses.
+ * Reads and classifies the pending flash message for ajax/JSON responses.
  *
  * Both AjaxResponseComponent (render path) and AjaxRedirectMiddleware (redirect
  * path) consume the flash through here, so the JSON `flash` envelope and the
@@ -32,7 +32,8 @@ use Cake\Http\Session;
 class AjaxFlash
 {
     /**
-     * Read the first pending flash message and clear the Flash stack.
+     * Read the pending flash message and clear the Flash stack. When several messages
+     * are queued the first error wins, so a failure is never reported as a success.
      *
      * @param \Cake\Http\Session $session The session holding the Flash stack.
      * @return array|null `['type' => 'error'|'success'|'info', 'message' => string]`,
@@ -58,8 +59,12 @@ class AjaxFlash
                 } elseif (str_contains($element, 'success')) {
                     $type = 'success';
                 }
-                $result = ['type' => $type, 'message' => $entry['message']];
-                break 2;
+                if ($result === null || $type === 'error') {
+                    $result = ['type' => $type, 'message' => $entry['message']];
+                }
+                if ($type === 'error') {
+                    break 2;
+                }
             }
         }
         $session->delete('Flash');

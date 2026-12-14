@@ -15,6 +15,7 @@ namespace CakeDC\Users\Controller\Component;
 
 use Cake\Controller\Component;
 use Cake\Controller\Controller;
+use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
 use CakeDC\Users\UsersPlugin;
@@ -28,6 +29,13 @@ use CakeDC\Users\Utility\AjaxFlash;
  */
 class AjaxResponseComponent extends Component
 {
+    /**
+     * Id of the element the plugin forms are swapped into.
+     *
+     * @var string
+     */
+    protected const CONTAINER_ID = 'ajax-login-container';
+
     /**
      * Set in afterLoginFailure() so beforeRender() can render a 401 auth-error body.
      *
@@ -47,13 +55,31 @@ class AjaxResponseComponent extends Component
     }
 
     /**
-     * Is the current request an HTMX request?
+     * Does the current request expect an HTML fragment?
+     *
+     * HTMX also sends `HX-Request` for boosted navigation and when it restores a page
+     * missing from its history cache, but both need the full page.
      *
      * @return bool
      */
     protected function isHtmx(): bool
     {
-        return $this->getController()->getRequest()->hasHeader('HX-Request');
+        $request = $this->getController()->getRequest();
+
+        return $request->hasHeader('HX-Request')
+            && !$request->hasHeader('HX-Boosted')
+            && !$request->hasHeader('HX-History-Restore-Request');
+    }
+
+    /**
+     * Is the response swapped into the container the page already has?
+     *
+     * @return bool
+     */
+    protected function isContainerSwap(): bool
+    {
+        return $this->isHtmx()
+            && $this->getController()->getRequest()->getHeaderLine('HX-Target') === self::CONTAINER_ID;
     }
 
     /**
@@ -93,11 +119,11 @@ class AjaxResponseComponent extends Component
     {
         $controller = $this->getController();
         // This component is only loaded while the feature is enabled, so the plugin's
-        // forms are always HTMX-enhanced. `ajaxFragment` tells a full-page render
-        // (which emits the outer #ajax-login-container swap target) from an HTMX
-        // fragment re-render (which is swapped *into* that container, so omits it).
+        // forms are always HTMX-enhanced. `ajaxFragment` is true when the response is
+        // swapped *into* the #ajax-login-container of the page, so it omits it. A full
+        // page, or a form loaded into any other target (a modal), must bring its own.
         $controller->set('ajaxEnabled', true);
-        $controller->set('ajaxFragment', $this->isHtmx());
+        $controller->set('ajaxFragment', $this->isContainerSwap());
 
         if ($this->isHtmx()) {
             $controller->viewBuilder()->setLayout('ajax');
@@ -142,9 +168,37 @@ class AjaxResponseComponent extends Component
             return;
         }
 
+        // The action failed without validation errors (wrong current password, invalid
+        // reCaptcha...). Only for writes, a GET may find an error left by another page.
+        if (($flash['type'] ?? null) === 'error' && !$controller->getRequest()->is(['get', 'head'])) {
+            $controller->set('success', false);
+            $controller->set('error', $flash['message']);
+            $controller->setResponse($controller->getResponse()->withStatus(422));
+            $builder->setOption('serialize', ['success', 'error', 'flash']);
+
+            return;
+        }
+
+        $user = $builder->getVar('user');
+        if ($user instanceof EntityInterface) {
+            $controller->set('user', $this->extractUser($user));
+        }
         $controller->set('success', true);
         $existing = (array)$builder->getOption('serialize');
         $builder->setOption('serialize', array_values(array_unique(array_merge($existing, ['success', 'flash']))));
+    }
+
+    /**
+     * Get the user fields that can be returned in a JSON response.
+     *
+     * @param \Cake\Datasource\EntityInterface $user The user set by the action.
+     * @return array<string, mixed>
+     */
+    protected function extractUser(EntityInterface $user): array
+    {
+        $fields = (array)Configure::read('Users.Ajax.userFields');
+
+        return $user->extract(array_values(array_diff($fields, $user->getHidden())));
     }
 
     /**

@@ -278,7 +278,11 @@ class UserHelper extends Helper
             : 'https://www.google.com/recaptcha/api.js?render=explicit';
         $this->Html->script($apiUrl, ['block' => 'script']);
         $this->Html->scriptBlock(
-            sprintf('window.CakeDCUsersReCaptcha = {version: %d, siteKey: %s};', $version, json_encode($key)),
+            sprintf(
+                'window.CakeDCUsersReCaptcha = {version: %d, siteKey: %s};',
+                $version,
+                json_encode($key, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
+            ),
             ['block' => 'script'],
         );
         $this->Html->script('CakeDC/Users.reCaptchaHtmx', ['block' => 'script']);

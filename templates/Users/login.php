@@ -12,15 +12,20 @@
 use Cake\Core\Configure;
 
 ?>
-<?php // Full page wraps the form in the #ajax-login-container swap target; the HTMX
-      // fragment re-render (swapped *into* that container) omits the wrapper. ?>
+<?php // Wraps the form in the #ajax-login-container swap target, except when the
+      // response is swapped *into* the container the page already has. ?>
 <?php if (($ajaxEnabled ?? false) && !($ajaxFragment ?? false)) : ?>
 <div id="ajax-login-container">
 <?php endif; ?>
 <div class="users form">
     <?= $this->Flash->render('auth') ?>
     <?= $this->Form->create(null, ($ajaxEnabled ?? false) ? [
-        'hx-post' => $this->Url->build(['action' => 'login']),
+        // Keep the query string, ?redirect= is where the user goes after the login.
+        // Not escaped here because the form helper escapes the attributes.
+        'hx-post' => $this->Url->build(
+            ['action' => 'login', '?' => $this->getRequest()->getQueryParams()],
+            ['escape' => false],
+        ),
         'hx-target' => '#ajax-login-container',
         'hx-swap' => 'innerHTML',
     ] : []) ?>
