@@ -106,6 +106,7 @@ class UsersMailer extends Mailer
         $copy = clone $user;
         $copy->setHidden(array_values(array_diff($user->getHidden(), ['token'])));
         $copy->setHidden([
+            'additional_data',
             'api_token',
             'login_token',
             'login_token_date',
