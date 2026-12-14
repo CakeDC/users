@@ -19,7 +19,9 @@ use Cake\Core\Configure;
 <?php endif; ?>
 <div class="users form large-10 medium-9 columns">
     <?= $this->Form->create($user, ($ajaxEnabled ?? false) ? [
-        'hx-post' => $this->Url->build(['action' => 'register']),
+        // Same url as the form action, the FormProtection token is bound to it.
+        // Not escaped here because the form helper escapes the attributes.
+        'hx-post' => $this->Url->build($this->getRequest()->getRequestTarget(), ['escape' => false]),
         'hx-target' => '#ajax-login-container',
         'hx-swap' => 'innerHTML',
     ] : []); ?>

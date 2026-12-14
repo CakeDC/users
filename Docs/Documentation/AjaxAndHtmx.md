@@ -5,8 +5,14 @@ JSON — for SPA / programmatic consumers — or as HTML fragments driven by
 [HTMX](https://htmx.org/) — for modal / progressive-enhancement logins — in addition to the
 normal full-page HTML responses.
 
-The feature is **opt-in and disabled by default**. When disabled, the plugin behaves exactly
-as before and no extra middleware or component is loaded.
+The feature is **opt-in and disabled by default**. When disabled, no extra middleware or component
+is loaded and the pages do not change. These changes apply to every installation:
+
+* `register` ignores the columns managed by the plugin in the request data (`active`, `api_token`,
+  `secret`, `token`, `tos_date`, `created`...).
+* `changePassword` saves only the password.
+* A `register` request without the reCaptcha token is an invalid reCaptcha, not an error 500.
+* `Users.reCaptcha.version` can also be the string `'3'`.
 
 Enabling
 --------
@@ -14,6 +20,13 @@ Add this to your `config/users.php`:
 
 ```php
 'Users.Ajax.enabled' => true,
+```
+
+This enables both channels, JSON and HTMX. If your application only uses JSON, disable HTMX. The
+pages are then rendered as usual, and reCaptcha v3 works without loading HTMX:
+
+```php
+'Users.Ajax.htmx' => false, // default true
 ```
 
 The host application is responsible for loading the HTMX library if you use the HTMX channel —
@@ -85,10 +98,14 @@ controllers. They inspect each request and adapt the response:
 
 JSON responses
 --------------
-CakePHP's `JsonView` serializes each key that is listed in `_serialize` at the **top level** —
-there is no `data` envelope.
+CakePHP's `JsonView` serializes each key that is listed in the `serialize` option at the **top
+level**, there is no `data` envelope.
 
-`GET /users/profile` (the only action that returns a populated user on success):
+Send the data of a request form-encoded (`application/x-www-form-urlencoded`), as a form does. To send
+a JSON body, your application must load CakePHP's `BodyParserMiddleware`. Without it the request
+arrives empty, and a login fails with a `401`.
+
+`GET /users/profile` returns the user:
 
 ```json
 { "user": { "id": "...", "username": "...", "email": "..." }, "isCurrentUser": true, "success": true, "flash": null }
@@ -96,8 +113,8 @@ there is no `data` envelope.
 
 Actions that finish with a redirect — `login`, `register`, `changePassword`, `resetPassword`,
 two-factor `verify` — return the redirect target rather than a user object (the middleware
-intercepts the server-side redirect and rewrites it). The HTTP status is always `200`; read the
-`success` flag for the outcome:
+intercepts the server-side redirect and rewrites it). The HTTP status of these responses is `200`;
+read the `success` flag for the outcome:
 
 ```json
 { "success": true, "redirect": "http://example.com/dashboard", "flash": { "type": "success", "message": "..." } }
@@ -110,6 +127,16 @@ reports the redirect as a failure and echoes the message, so a client can tell t
 ```json
 { "success": false, "redirect": "http://example.com/login", "error": "Verification code is invalid. Try again", "flash": { "type": "error", "message": "..." } }
 ```
+
+A request the user is not allowed to make returns `401` when there is no logged in user, and `403`
+when the user has no permission:
+
+```json
+{ "success": false, "redirect": "/login?redirect=%2Fusers%2Findex", "error": "You are not authorized to access that location.", "flash": { "type": "error", "message": "..." } }
+```
+
+These two statuses are set by the `DefaultRedirect` unauthorized handler of the plugin. With another
+handler in `Auth.AuthorizationMiddleware.unauthorizedHandler`, a redirect is reported as a `200`.
 
 A SPA that needs the full user object after login can request `GET /users/profile` with
 `Accept: application/json`.
@@ -149,6 +176,10 @@ The same list is used for the profile of other users, which any logged in user c
 set `Users.Profile.viewOthers` to `false`, so do not add private data to it. Fields in the `$hidden`
 list of the User entity (`password`, `token`, `login_token`, `secret`, `api_token`...) are never
 returned, even if you add them here.
+
+This list applies only to that `user` object. The actions to manage users (`index`, `view`, `add` and
+`edit`) return every field that is not hidden, such as `role`, `is_superuser` or your own columns. The
+default permissions allow them only to admins.
 
 HTMX responses
 --------------
@@ -227,7 +258,7 @@ builds the request body itself and has no form tokens to send. To use them over 
 > ⚠️ **Mass-assignment.** `FormProtection` is also what stops a client from posting columns the form
 > never rendered, and any client can ask for JSON by sending one header. With this option enabled,
 > `changePassword` still saves only the password, and `register` ignores the columns the plugin
-> manages (`active`, `api_token`, `secret`, `secret_verified`, `login_token`, `token`...), but it
+> manages (`active`, `api_token`, `secret`, `secret_verified`, `login_token`, `token`, `tos_date`...), but it
 > accepts `additional_data` and any custom column your application added to `users`. Before enabling
 > it, close those columns in `$patchable` on your (extended) User entity.
 
@@ -239,6 +270,10 @@ before, so your existing listeners keep working. See [Events](Events.md).
 
 Notes & limitations
 -------------------
+* The responses of the Users controller carry a `Vary` header with `Accept` and the HTMX headers they
+  depend on, so a cache does not serve a fragment as a page.
+* If you override a form template of the plugin, `hx-post` must be the same URL as the form `action`,
+  query string included. `FormProtection` binds its token to that URL and answers `400` to any other.
 * Session-based authentication only (no JWT / token issuance).
 * With two-factor login enabled (e.g. `OneTimePasswordAuthenticator.login`), a successful
   password step redirects to the `verify` action for the second factor. The middleware wraps the

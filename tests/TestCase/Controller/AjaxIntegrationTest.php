@@ -21,6 +21,10 @@ use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
 use CakeDC\Users\Controller\UsersController;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class AjaxIntegrationTest extends TestCase
 {
@@ -337,6 +341,10 @@ class AjaxIntegrationTest extends TestCase
             'secret_verified' => '1',
             'login_token' => 'known-login-token',
             'lockout_time' => '2000-01-01 00:00:00',
+            'tos_date' => '2000-01-01 00:00:00',
+            'last_login' => '2000-01-01 00:00:00',
+            'created' => '2000-01-01 00:00:00',
+            'social_accounts' => 'not-a-list',
         ]);
 
         $this->assertResponseOk();
@@ -352,6 +360,47 @@ class AjaxIntegrationTest extends TestCase
         $this->assertEmpty($user->secret_verified);
         $this->assertEmpty($user->login_token);
         $this->assertEmpty($user->lockout_time);
+        $this->assertEmpty($user->last_login);
+        $this->assertTrue($user->tos_date->isToday());
+        $this->assertTrue($user->created->isToday());
+    }
+
+    public function testJsonBodyIsAccepted(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->postJsonBody('/login', ['username' => 'user-2', 'password' => '12345']);
+        $this->assertResponseCode(200);
+        $this->assertTrue($this->jsonBody()['success']);
+    }
+
+    public function testJsonBodyRegister(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->postJsonBody('/register', [
+            'username' => 'json-user',
+            'email' => 'json-user@example.com',
+            'password' => 'password',
+            'password_confirm' => 'password',
+            'tos' => true,
+        ]);
+        $this->assertResponseCode(200);
+        $this->assertTrue($this->jsonBody()['success']);
+    }
+
+    public function testJsonBodyWithWrongTypesIsAValidationError(): void
+    {
+        $this->enableAjax(['skipFormProtectionForJson' => true]);
+        $this->postJsonBody('/register', [
+            'username' => 'json-user',
+            'email' => 'json-user@example.com',
+            'password' => ['password'],
+            'password_confirm' => ['password'],
+            'tos' => ['1'],
+        ]);
+
+        $this->assertResponseCode(422);
+        $this->assertFalse($this->jsonBody()['success']);
+        $this->assertArrayHasKey('password', $this->jsonBody()['errors']);
     }
 
     public function testJsonPostNeedsFormProtectionByDefault(): void
@@ -531,6 +580,182 @@ class AjaxIntegrationTest extends TestCase
     }
 
     /**
+     * The token of the form is bound to the url of the page, so the htmx submit only
+     * works when it goes to that same url. Uses the real token of the served form,
+     * enableSecurityToken() would create a valid one for any url.
+     *
+     * @param string $url Url of the page.
+     * @param string|null $userId Logged in user.
+     * @param string $expected Text of the response.
+     * @return void
+     */
+    #[DataProvider('htmxFormPagesProvider')]
+    public function testHtmxSubmitOfTheServedFormIsAccepted(string $url, ?string $userId, string $expected): void
+    {
+        $this->enableAjax();
+        if ($userId !== null) {
+            $this->loginAs($userId);
+        }
+        $this->get($url);
+        $this->assertResponseOk();
+        [$postUrl, $data] = $this->servedForm();
+        $this->assertSame($url, $postUrl);
+
+        if (isset($data['reference'])) {
+            $data['reference'] = 'unknown-user';
+        }
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        $this->post($postUrl, $data);
+
+        $this->assertResponseOk();
+        $this->assertResponseContains($expected);
+    }
+
+    public static function htmxFormPagesProvider(): array
+    {
+        $userId = '00000000-0000-0000-0000-000000000002';
+        $resetMessage = 'If the account is valid, the system will send an instructional email';
+
+        return [
+            'register' => ['/register?utm_source=news&lang=es', null, 'The user could not be saved'],
+            'register, fallback route' => ['/users/register', null, 'The user could not be saved'],
+            'request reset' => ['/users/request-reset-password?lang=es', null, $resetMessage],
+            'change password' => ['/users/change-password?lang=es', $userId, 'Password could not be changed'],
+        ];
+    }
+
+    public function testHtmxVerifyKeepsTheRequestedPage(): void
+    {
+        $this->enableAjax();
+        $this->enableTwoFactor();
+        $userId = '00000000-0000-0000-0000-000000000002';
+        TableRegistry::getTableLocator()->get('CakeDC/Users.Users')
+            ->updateAll(['secret' => 'JBSWY3DPEHPK3PXP'], ['id' => $userId]);
+        $this->session(['temporarySession' => ['id' => $userId, 'secret_verified' => true]]);
+        $this->get('/users/verify?redirect=%2Fprofile');
+        $this->assertResponseOk();
+        [$postUrl, $data] = $this->servedForm();
+
+        $this->configRequest(['headers' => self::HTMX_SUBMIT]);
+        $this->post($postUrl, ['code' => '000000'] + $data);
+
+        $this->assertResponseOk();
+        $this->assertHeaderContains('HX-Redirect', 'redirect=%2Fprofile');
+    }
+
+    public function testHtmxFormKeepsTheBasePathOfTheApplication(): void
+    {
+        $this->enableAjax();
+        Configure::write('App.base', '/subdir');
+        $this->get('/register?lang=es');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('hx-post="/subdir/register?lang=es"');
+    }
+
+    public function testJsonWithoutSessionReturns401(): void
+    {
+        $this->enableAjax();
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->get('/users/index');
+
+        $this->assertResponseCode(401);
+        $this->assertContentType('application/json');
+        $this->assertFalse($this->response->hasHeader('Location'));
+        $body = $this->jsonBody();
+        $this->assertFalse($body['success']);
+        $this->assertStringContainsString('login', $body['redirect']);
+        $this->assertStringContainsString('You are not authorized', $body['error']);
+    }
+
+    public function testJsonWithoutPermissionReturns403(): void
+    {
+        $this->enableAjax();
+        $this->loginAs('00000000-0000-0000-0000-000000000004');
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->get('/users/index');
+
+        $this->assertResponseCode(403);
+        $body = $this->jsonBody();
+        $this->assertFalse($body['success']);
+        $this->assertStringContainsString('You are not authorized', $body['error']);
+    }
+
+    public function testUnauthorizedPageStillRedirects(): void
+    {
+        $this->enableAjax();
+        $this->get('/users/index');
+        $this->assertRedirectContains('/login');
+    }
+
+    public function testUnauthorizedJsonIsNotChangedWhenAjaxDisabled(): void
+    {
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->get('/users/index');
+        $this->assertRedirectContains('/login');
+    }
+
+    public function testHtmxCanBeDisabledForJsonOnlyApplications(): void
+    {
+        $this->enableAjax(['htmx' => false]);
+        $this->enableRegistrationReCaptcha();
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function (): void {
+            Configure::write('Users.reCaptcha.version', 3);
+        });
+        $this->configRequest(['headers' => ['HX-Request' => 'true']]);
+        $this->get('/register');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('<html');
+        $this->assertResponseNotContains('hx-post');
+        $this->assertResponseNotContains('reCaptchaHtmx');
+        $this->assertResponseContains('data-callback="onSubmit"');
+
+        $this->configRequest(['headers' => ['Accept' => 'application/json']]);
+        $this->post('/login', ['username' => 'user-2', 'password' => '12345']);
+        $this->assertTrue($this->jsonBody()['success']);
+    }
+
+    public function testResponsesVaryByTheNegotiatedHeaders(): void
+    {
+        $this->enableAjax();
+        $this->get('/login');
+
+        $vary = $this->response->getHeaderLine('Vary');
+        foreach (['Accept', 'HX-Request', 'HX-Target', 'HX-Boosted', 'HX-History-Restore-Request'] as $header) {
+            $this->assertStringContainsString($header, $vary);
+        }
+    }
+
+    public function testNoVaryHeaderWhenAjaxDisabled(): void
+    {
+        $this->get('/login');
+        $this->assertFalse($this->response->hasHeader('Vary'));
+    }
+
+    /**
+     * Read the form of the last response as htmx does when it is submitted.
+     *
+     * @return array{0: string, 1: array} The hx-post url and the data of the form.
+     */
+    protected function servedForm(): array
+    {
+        $document = new DOMDocument();
+        $document->loadHTML($this->getBodyAsString(), LIBXML_NOERROR);
+        $xpath = new DOMXPath($document);
+        $form = $xpath->query('//form[@hx-post]')->item(0);
+        $this->assertInstanceOf(DOMElement::class, $form);
+        $pairs = [];
+        foreach ($xpath->query('.//input[@name and not(@type="checkbox")]', $form) as $input) {
+            $pairs[] = urlencode($input->getAttribute('name')) . '=' . urlencode($input->getAttribute('value'));
+        }
+        parse_str(implode('&', $pairs), $data);
+        $this->assertArrayHasKey('_Token', $data);
+
+        return [$form->getAttribute('hx-post'), $data];
+    }
+
+    /**
      * Put the user in the session, as the authenticators do after a login.
      *
      * @param string $id User id.
@@ -556,6 +781,22 @@ class AjaxIntegrationTest extends TestCase
         EventManager::instance()->on('TestApp.afterPluginBootstrap', function (): void {
             Configure::write('OneTimePasswordAuthenticator.login', true);
         });
+    }
+
+    /**
+     * Post a JSON body, the test application loads the BodyParserMiddleware.
+     *
+     * @param string $url Url.
+     * @param array $data Data to encode.
+     * @return void
+     */
+    protected function postJsonBody(string $url, array $data): void
+    {
+        $this->configRequest([
+            'headers' => ['Accept' => 'application/json', 'Content-Type' => 'application/json'],
+            'input' => (string)json_encode($data),
+        ]);
+        $this->post($url);
     }
 
     protected function jsonBody(): array

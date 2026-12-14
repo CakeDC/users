@@ -231,4 +231,18 @@ class UserTest extends TestCase
         $this->assertArrayNotHasKey('login_token_date', $this->User->toArray());
         $this->assertStringNotContainsString('login_token', (string)json_encode($this->User));
     }
+
+    /**
+     * Test the values a JSON body can send do not break the setters
+     *
+     * @return void
+     */
+    public function testSettersAcceptAnyType(): void
+    {
+        $this->assertTrue((new User(['tos' => true]))->tos);
+        $this->assertFalse((new User(['tos' => null]))->tos);
+        $this->assertNull((new User(['password' => ['a']]))->password);
+        $this->assertNull((new User(['confirm_password' => null]))->confirm_password);
+        $this->assertTrue((new User())->checkPassword('12345', (new User(['password' => 12345]))->password));
+    }
 }

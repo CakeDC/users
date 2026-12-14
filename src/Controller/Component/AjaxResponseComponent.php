@@ -55,6 +55,16 @@ class AjaxResponseComponent extends Component
     }
 
     /**
+     * Are the plugin forms submitted with HTMX? Applications using only JSON can disable it.
+     *
+     * @return bool
+     */
+    protected function isHtmxEnabled(): bool
+    {
+        return Configure::read('Users.Ajax.htmx') !== false;
+    }
+
+    /**
      * Does the current request expect an HTML fragment?
      *
      * HTMX also sends `HX-Request` for boosted navigation and when it restores a page
@@ -66,7 +76,8 @@ class AjaxResponseComponent extends Component
     {
         $request = $this->getController()->getRequest();
 
-        return $request->hasHeader('HX-Request')
+        return $this->isHtmxEnabled()
+            && $request->hasHeader('HX-Request')
             && !$request->hasHeader('HX-Boosted')
             && !$request->hasHeader('HX-History-Restore-Request');
     }
@@ -118,11 +129,10 @@ class AjaxResponseComponent extends Component
     public function beforeRender(EventInterface $event): void
     {
         $controller = $this->getController();
-        // This component is only loaded while the feature is enabled, so the plugin's
-        // forms are always HTMX-enhanced. `ajaxFragment` is true when the response is
+        // `ajaxEnabled` makes the plugin's forms HTMX-enhanced. `ajaxFragment` is true when the response is
         // swapped *into* the #ajax-login-container of the page, so it omits it. A full
         // page, or a form loaded into any other target (a modal), must bring its own.
-        $controller->set('ajaxEnabled', true);
+        $controller->set('ajaxEnabled', $this->isHtmxEnabled());
         $controller->set('ajaxFragment', $this->isContainerSwap());
 
         if ($this->isHtmx()) {

@@ -129,7 +129,11 @@ class AjaxRedirectMiddlewareTest extends TestCase
         $original = (new Response())->withStatus(200);
         $handler = new TestRequestHandler(fn($req) => $original);
 
-        $this->assertSame($original, (new AjaxRedirectMiddleware())->process($request, $handler));
+        $response = (new AjaxRedirectMiddleware())->process($request, $handler);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame($original->getBody(), $response->getBody());
+        $this->assertFalse($response->hasHeader('HX-Redirect'));
     }
 
     public function testOutOfPluginScopeIsPassedThrough(): void

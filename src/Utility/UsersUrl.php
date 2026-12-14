@@ -97,6 +97,20 @@ class UsersUrl
     }
 
     /**
+     * Check if the request is for the configured Users controller
+     *
+     * @param \Cake\Http\ServerRequest $request the request
+     * @return bool
+     */
+    public static function isUsersController(ServerRequest $request): bool
+    {
+        $route = static::actionParams('login');
+
+        return $request->getParam('plugin') === $route['plugin']
+            && $request->getParam('controller') === $route['controller'];
+    }
+
+    /**
      * Setup needed config urls but without overwriting
      *
      * @return void

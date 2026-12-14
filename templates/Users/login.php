@@ -20,12 +20,9 @@ use Cake\Core\Configure;
 <div class="users form">
     <?= $this->Flash->render('auth') ?>
     <?= $this->Form->create(null, ($ajaxEnabled ?? false) ? [
-        // Keep the query string, ?redirect= is where the user goes after the login.
+        // Same url as the form action, the FormProtection token is bound to it.
         // Not escaped here because the form helper escapes the attributes.
-        'hx-post' => $this->Url->build(
-            ['action' => 'login', '?' => $this->getRequest()->getQueryParams()],
-            ['escape' => false],
-        ),
+        'hx-post' => $this->Url->build($this->getRequest()->getRequestTarget(), ['escape' => false]),
         'hx-target' => '#ajax-login-container',
         'hx-swap' => 'innerHTML',
     ] : []) ?>
