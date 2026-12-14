@@ -18,6 +18,7 @@ use Cake\Routing\Router;
 use Cake\TestSuite\TestCase;
 use CakeDC\Users\Mailer\UsersMailer;
 use CakeDC\Users\Model\Entity\User;
+use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionClass;
 
 /**
@@ -136,9 +137,9 @@ class UsersMailerTest extends TestCase
      *
      * @param string $action Mailer action.
      * @return void
-     * @testWith ["validation"]
-     *           ["resetPassword"]
      */
+    #[TestWith(['validation'])]
+    #[TestWith(['resetPassword'])]
     public function testSecretsStayHidden(string $action)
     {
         $user = new User([
@@ -173,9 +174,9 @@ class UsersMailerTest extends TestCase
      *
      * @param string $action Mailer action.
      * @return void
-     * @testWith ["validation"]
-     *           ["resetPassword"]
      */
+    #[TestWith(['validation'])]
+    #[TestWith(['resetPassword'])]
     public function testSecretsStayHiddenWhenEntityHidesNothing(string $action)
     {
         $secrets = [
