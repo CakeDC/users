@@ -100,6 +100,11 @@
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": false
+        },
+        "audit": {
+            "ignore": {
+                "firebase/php-jwt": "The versions for PHP 7.4 have security advisories. It is a dev dependency here, needed to run the tests"
+            }
         }
     }
 }
