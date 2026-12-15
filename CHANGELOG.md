@@ -12,6 +12,7 @@ Releases for CakePHP 6
   * `changePassword` saves only the password
   * A `register` request without the reCaptcha token is an invalid reCaptcha, not an error 500
   * `Users.reCaptcha.version` can also be the string `'3'`
+  * Add `Users.Registration.reservedUsernames`, a list of usernames that can't be chosen on registration. Social signups get a numeric suffix instead
   * The password forms only accept text or integers as the password, a JSON `true` was saved as the password `1`
 
 Releases for CakePHP 5
