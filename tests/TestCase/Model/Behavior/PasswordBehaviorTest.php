@@ -63,7 +63,7 @@ class PasswordBehaviorTest extends TestCase
         parent::setUp();
         $this->table = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
         $this->Behavior = $this->getMockBuilder('CakeDC\Users\Model\Behavior\PasswordBehavior')
-                ->onlyMethods(['sendResetPasswordEmail'])
+                ->onlyMethods(['sendResetPasswordEmail', 'sendValidationEmail'])
                 ->setConstructorArgs([$this->table])
                 ->getMock();
         TransportFactory::drop('test');
@@ -139,6 +139,8 @@ class PasswordBehaviorTest extends TestCase
         $this->table->rulesChecker()->add(fn() => false, 'alwaysFails');
         $this->Behavior->expects($this->never())
                 ->method('sendResetPasswordEmail');
+        $this->Behavior->expects($this->never())
+                ->method('sendValidationEmail');
 
         foreach (['password', 'email'] as $type) {
             $result = $this->Behavior->resetToken('user-1', [
