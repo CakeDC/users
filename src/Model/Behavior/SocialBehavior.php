@@ -23,6 +23,7 @@ use CakeDC\Users\Exception\MissingEmailException;
 use CakeDC\Users\Exception\UserNotActiveException;
 use CakeDC\Users\Traits\RandomStringTrait;
 use CakeDC\Users\UsersPlugin;
+use CakeDC\Users\Utility\ReservedUsernames;
 use DateTime;
 use InvalidArgumentException;
 
@@ -214,7 +215,7 @@ class SocialBehavior extends BaseTokenBehavior
                 }
             }
 
-            $userData['username'] = $this->generateUniqueUsername($userData['username']);
+            $userData['username'] = $this->generateAllowedUsername($userData['username']);
             if ($useEmail) {
                 $userData['email'] = $data['email'] ?? null;
                 if (empty($dataValidated)) {
@@ -251,6 +252,32 @@ class SocialBehavior extends BaseTokenBehavior
         $user['social_accounts'] = [$socialAccount];
 
         return $user;
+    }
+
+    /**
+     * Generates a unique username that is not reserved, adding a numeric suffix when needed
+     *
+     * @param string $username username data.
+     * @return string
+     */
+    protected function generateAllowedUsername(string $username): string
+    {
+        // invalid bytes would keep every suffixed candidate reserved
+        if (!mb_check_encoding($username, 'UTF-8') && ReservedUsernames::isReserved($username)) {
+            $username = mb_scrub($username, 'UTF-8');
+        }
+        $candidate = $username;
+        $suffix = 0;
+        while (true) {
+            if (!ReservedUsernames::isReserved($candidate)) {
+                $unique = $this->generateUniqueUsername($candidate);
+                // the suffix added to make it unique could turn it into a reserved one
+                if (!ReservedUsernames::isReserved($unique)) {
+                    return $unique;
+                }
+            }
+            $candidate = $username . ++$suffix;
+        }
     }
 
     /**
