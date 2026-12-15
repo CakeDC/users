@@ -3,6 +3,7 @@ Changelog
 Releases for CakePHP 6
 -------------
 * Unreleased
+  * `PasswordBehavior::resetToken()` returns `null` and sends no email when the user cannot be saved, for example when an application rule of the users table fails. It sent an email with a token that was never stored, then threw a `TypeError` (error 500 on the reset password and resend validation forms)
   * Fix the two-factor verify button showing its icon markup as text in CakePHP 6
   * Add opt-in JSON and HTMX responses to login, register, profile, the password forms and the two-factor verification (see [Ajax, JSON & HTMX Responses](Docs/Documentation/AjaxAndHtmx.md))
   * Security fix: hide `login_token` and `login_token_date` when a user is serialized. Apps with their own `$hidden`, or with a User entity that does not extend the plugin's, should hide both fields
