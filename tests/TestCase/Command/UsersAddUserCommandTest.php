@@ -232,7 +232,11 @@ class UsersAddUserCommandTest extends TestCase
      */
     public static function reservedFieldProvider(): array
     {
-        $fields = ['id', 'username', 'email', 'password', 'role', 'is_superuser', 'active'];
+        $fields = [
+            'id', 'username', 'email', 'password', 'role', 'is_superuser', 'active',
+            'api_token', 'token', 'token_expires', 'secret', 'secret_verified', 'activation_date',
+            'tos_date', 'login_token', 'login_token_date', 'additional_data',
+        ];
 
         return array_combine($fields, array_map(fn(string $field): array => [$field], $fields));
     }
@@ -266,6 +270,27 @@ class UsersAddUserCommandTest extends TestCase
             'association' => ['social_accounts'],
             'numeric name' => ['1'],
         ];
+    }
+
+    /**
+     * A value that fails the validation of the users table is reported and the user is not saved
+     *
+     * @return void
+     */
+    public function testExecuteWithDataFailingValidation(): void
+    {
+        // The command loads the table with the "Users" alias
+        TableRegistry::getTableLocator()
+            ->get('Users', ['className' => 'CakeDC/Users.Users'])
+            ->getValidator()
+            ->maxLength('first_name', 3);
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $count = $UsersTable->find()->count();
+
+        $this->exec('cake_d_c/users.users add_user --username=data.user --data first_name=John');
+        $this->assertOutputContains('User could not be added:');
+        $this->assertOutputContains('Field: first_name Error:');
+        $this->assertSame($count, $UsersTable->find()->count());
     }
 
     /**

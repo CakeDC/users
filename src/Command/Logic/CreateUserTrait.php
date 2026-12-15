@@ -120,7 +120,12 @@ trait CreateUserTrait
      */
     protected function parseDataOption(Table $usersTable): array
     {
-        $reserved = ['id', 'username', 'email', 'password', 'role', 'is_superuser', 'active'];
+        // The fields of the command, and the ones the plugin manages itself
+        $reserved = [
+            'id', 'username', 'email', 'password', 'role', 'is_superuser', 'active',
+            'api_token', 'token', 'token_expires', 'secret', 'secret_verified', 'activation_date',
+            'tos_date', 'login_token', 'login_token_date', 'additional_data',
+        ];
         $entity = $usersTable->newEmptyEntity();
         $data = [];
         foreach ((array)$this->args->getArrayOption('data') as $entry) {
