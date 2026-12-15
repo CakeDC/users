@@ -2,6 +2,8 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* 17.2.1
+  * `PasswordBehavior::resetToken()` returns `null` and sends no email when the user cannot be saved, for example when an application rule of the users table fails. It sent an email with a token that was never stored, then threw a `TypeError` (error 500 on the reset password and resend validation forms)
 * 17.2.0
   * Add opt-in JSON and HTMX responses to login, register, profile, the password forms and the two-factor verification (see [Ajax, JSON & HTMX Responses](Docs/Documentation/AjaxAndHtmx.md))
   * `register` ignores the columns managed by the plugin in the request data, such as `active`, `api_token`, `secret`, `token` or `tos_date`

@@ -69,6 +69,9 @@ class PasswordBehavior extends BaseTokenBehavior
 
         $user->updateToken($expiration);
         $saveResult = $this->_table->save($user);
+        if ($saveResult === false) {
+            return null;
+        }
         if ($options['sendEmail'] ?? false) {
             $emailOptions = [];
             if (isset($options['linkGenerator']) && is_callable($options['linkGenerator'])) {

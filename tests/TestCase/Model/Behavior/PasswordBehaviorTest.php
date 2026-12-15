@@ -130,6 +130,34 @@ class PasswordBehaviorTest extends TestCase
     }
 
     /**
+     * Test resetToken when the user cannot be saved: no email with a token that was not stored, and null returned
+     */
+    public function testResetTokenSaveFailsSendsNoEmail()
+    {
+        $user = $this->table->findByUsername('user-1')->first();
+        $token = $user->token;
+        $this->table->rulesChecker()->add(fn() => false, 'alwaysFails');
+        $behavior = $this->getMockBuilder('CakeDC\Users\Model\Behavior\PasswordBehavior')
+                ->onlyMethods(['_sendResetPasswordEmail', '_sendValidationEmail'])
+                ->setConstructorArgs([$this->table])
+                ->getMock();
+        $behavior->expects($this->never())
+                ->method('_sendResetPasswordEmail');
+        $behavior->expects($this->never())
+                ->method('_sendValidationEmail');
+
+        foreach (['password', 'email'] as $type) {
+            $result = $behavior->resetToken('user-1', [
+                'expiration' => 3600,
+                'sendEmail' => true,
+                'type' => $type,
+            ]);
+            $this->assertNull($result);
+        }
+        $this->assertSame($token, $this->table->get($user->id)->token);
+    }
+
+    /**
      * Test resetToken
      */
     public function testResetTokenWithNullParams()
