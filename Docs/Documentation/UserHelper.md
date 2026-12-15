@@ -65,7 +65,8 @@ $this->User->link();
 Welcome and profile link
 -----------------
 
-It displays a welcome message for the user including the name and a link to the profile page
+It displays a welcome message for the user including the name and a link to the profile page.
+The name is the first name of the user, or the username if there is no first name, or the email if there is neither.
 
 ```php
 $this->User->welcome();

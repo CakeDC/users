@@ -141,6 +141,7 @@ class UserHelper extends Helper
         $profileUrl = Configure::read('Users.Profile.route');
         $title = $identity['first_name'] ?? null;
         $title = $title ?: ($identity['username'] ?? null);
+        $title = $title ?: ($identity['email'] ?? null);
         $title = is_array($title) ? '-' : (string)$title;
         $label = __d(
             'cake_d_c/users',

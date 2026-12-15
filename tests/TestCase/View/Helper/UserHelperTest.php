@@ -229,6 +229,35 @@ class UserHelperTest extends TestCase
     }
 
     /**
+     * Test welcome falls back to the email without first name or username
+     *
+     * @return void
+     */
+    public function testWelcomeWillDisplayEmailInstead(): void
+    {
+        $builder = Router::createRouteBuilder('/');
+        $builder->connect('/profile', [
+            'plugin' => 'CakeDC/Users',
+            'controller' => 'Users',
+            'action' => 'profile',
+        ]);
+
+        $user = [
+            'id' => 2,
+            'first_name' => '',
+            'username' => null,
+            'email' => 'john@example.com',
+        ];
+        $identity = new Identity($user);
+        $request = new ServerRequest();
+        $request = $request->withAttribute('identity', $identity);
+        $this->User->getView()->setRequest($request);
+        $expected = '<span class="welcome">Welcome, <a href="/profile">john@example.com</a></span>';
+        $result = $this->User->welcome();
+        $this->assertEquals($expected, $result);
+    }
+
+    /**
      * Test link
      *
      * @return void
