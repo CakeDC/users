@@ -10,6 +10,7 @@ Releases for CakePHP 6
   * Security fix: print the link of a social account in the profile page only when it is http or https. Apps overriding the profile template should apply the same check
   * Fix the 404 in `profile` and `resetOneTimePasswordAuthenticator` when the url has the user id
   * `register` ignores the columns managed by the plugin in the request data, such as `active`, `api_token`, `secret`, `token` or `tos_date`
+  * Add `Users.Registration.confirmEmail` and `Users.Registration.confirmPassword`, to choose which fields the registration form asks to type twice
   * `changePassword` saves only the password
   * A `register` request without the reCaptcha token is an invalid reCaptcha, not an error 500
   * `Users.reCaptcha.version` can also be the string `'3'`
