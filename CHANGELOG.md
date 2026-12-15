@@ -10,6 +10,7 @@ Releases for CakePHP 6
   * Fix the 404 in `profile` and `resetOneTimePasswordAuthenticator` when the url has the user id
   * `register` ignores the columns managed by the plugin in the request data, such as `active`, `api_token`, `secret`, `token` or `tos_date`
   * `changePassword` saves only the password
+  * Add `UserHelper::login()`, a login link that can return to the current page with the `redirect` option
   * A `register` request without the reCaptcha token is an invalid reCaptcha, not an error 500
   * `Users.reCaptcha.version` can also be the string `'3'`
   * The password forms only accept text or integers as the password, a JSON `true` was saved as the password `1`
