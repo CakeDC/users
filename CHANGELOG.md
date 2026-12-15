@@ -11,6 +11,7 @@ Releases for CakePHP 6
   * `register` ignores the columns managed by the plugin in the request data, such as `active`, `api_token`, `secret`, `token` or `tos_date`
   * `changePassword` saves only the password
   * A `register` request without the reCaptcha token is an invalid reCaptcha, not an error 500
+  * Add the `--data field=value` option to the `add_user` and `add_superuser` commands, to set other fields of the new user
   * `Users.reCaptcha.version` can also be the string `'3'`
   * The password forms only accept text or integers as the password, a JSON `true` was saved as the password `1`
 
