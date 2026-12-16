@@ -115,6 +115,142 @@ class UserHelperTest extends TestCase
     }
 
     /**
+     * Test login link, it must not depend on authorization rules
+     *
+     * @return void
+     */
+    public function testLogin(): void
+    {
+        $this->connectLoginRoute();
+        $this->AuthLink->expects($this->never())->method('isAuthorized');
+
+        $result = $this->User->login();
+
+        $this->assertSame('<a href="/login">Login</a>', $result);
+    }
+
+    /**
+     * Test login link with custom message and html options
+     *
+     * @return void
+     */
+    public function testLoginDifferentMessageAndOptions(): void
+    {
+        $this->connectLoginRoute();
+
+        $result = $this->User->login('Sign In', ['class' => 'btn', 'redirect' => false]);
+
+        $this->assertSame('<a href="/login" class="btn">Sign In</a>', $result);
+    }
+
+    /**
+     * Test login link redirecting back to the current page
+     *
+     * @return void
+     */
+    public function testLoginRedirect(): void
+    {
+        $this->connectLoginRoute();
+        $this->View->setRequest(new ServerRequest([
+            'url' => '/articles/view/1',
+            'query' => ['page' => '2', 'sort' => 'title'],
+            'environment' => ['QUERY_STRING' => 'page=2&sort=title'],
+        ]));
+
+        $result = $this->User->login(null, ['redirect' => true]);
+
+        $this->assertSame(
+            '<a href="/login?redirect=%2Farticles%2Fview%2F1%3Fpage%3D2%26sort%3Dtitle">Login</a>',
+            $result,
+        );
+    }
+
+    /**
+     * Test login link redirecting back to the current page without query string
+     *
+     * @return void
+     */
+    public function testLoginRedirectWithoutQuery(): void
+    {
+        $this->connectLoginRoute();
+        $this->View->setRequest(new ServerRequest(['url' => '/articles']));
+
+        $result = $this->User->login(null, ['redirect' => true]);
+
+        $this->assertSame('<a href="/login?redirect=%2Farticles">Login</a>', $result);
+    }
+
+    /**
+     * @return array
+     */
+    public static function dataProviderLoginRedirectSkipped(): array
+    {
+        $users = ['plugin' => 'CakeDC/Users', 'controller' => 'Users'];
+
+        return [
+            'login page' => [['url' => '/login', 'params' => $users + ['action' => 'login']], '/login'],
+            'login page keeps its redirect' => [
+                [
+                    'url' => '/login',
+                    'params' => $users + ['action' => 'login'],
+                    'query' => ['redirect' => '/articles'],
+                ],
+                '/login?redirect=%2Farticles',
+            ],
+            'register page' => [['url' => '/register', 'params' => $users + ['action' => 'register']], '/login'],
+            'page rendered by a POST' => [
+                ['url' => '/articles/add', 'environment' => ['REQUEST_METHOD' => 'POST']],
+                '/login',
+            ],
+        ];
+    }
+
+    /**
+     * Pages that make no sense after login are not used as redirect
+     *
+     * @param array $config Request config
+     * @param string $href Expected link url
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('dataProviderLoginRedirectSkipped')]
+    public function testLoginRedirectSkipped(array $config, string $href): void
+    {
+        $this->connectLoginRoute();
+        $this->View->setRequest(new ServerRequest($config));
+
+        $result = $this->User->login(null, ['redirect' => true]);
+
+        $this->assertSame('<a href="' . $href . '">Login</a>', $result);
+    }
+
+    /**
+     * The allowed option wins over the default
+     *
+     * @return void
+     */
+    public function testLoginNotAllowed(): void
+    {
+        $this->connectLoginRoute();
+
+        $this->assertSame('', $this->User->login(null, ['allowed' => false]));
+    }
+
+    /**
+     * Connect the login route
+     *
+     * @return void
+     */
+    private function connectLoginRoute(): void
+    {
+        $builder = Router::createRouteBuilder('/');
+        $builder->connect('/login', [
+            'plugin' => 'CakeDC/Users',
+            'controller' => 'Users',
+            'action' => 'login',
+        ]);
+    }
+
+    /**
      * Test twitterLogin
      *
      * @return void
