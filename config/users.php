@@ -67,6 +67,8 @@ $config = [
             'ensureActive' => false,
             // default role name used in registration
             'defaultRole' => 'user',
+            // usernames that can't be chosen on registration (case insensitive), e.g. ['admin', 'root']
+            'reservedUsernames' => [],
             // show verbose error to users
             'showVerboseError' => false,
         ],

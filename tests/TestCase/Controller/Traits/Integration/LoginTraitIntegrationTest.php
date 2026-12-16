@@ -70,7 +70,7 @@ class LoginTraitIntegrationTest extends TestCase
         $this->get('/pages/home');
 
         $this->assertRedirect(BASE_TEST_PATH . '/login?redirect=%2Fpages%2Fhome');
-        $this->assertFlashMessage('You are not authorized to access that location.Location = http://localhost/pages/home');
+        $this->assertFlashMessage('You are not authorized to access that location. Location = http://localhost/pages/home');
     }
 
     /**
@@ -211,6 +211,27 @@ class LoginTraitIntegrationTest extends TestCase
             'password' => '12345',
         ]);
         $this->assertRedirect(BASE_TEST_PATH . '/verify');
+    }
+
+    /**
+     * The verify button shows its icon instead of the escaped markup
+     *
+     * @return void
+     */
+    public function testVerifyButtonIconIsNotEscaped()
+    {
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function () {
+            Configure::write(['OneTimePasswordAuthenticator.login' => true]);
+        });
+        $user = TableRegistry::getTableLocator()
+            ->get('CakeDC/Users.Users')
+            ->get('00000000-0000-0000-0000-000000000002');
+        $this->session(['temporarySession' => ['id' => $user->id, 'email' => $user->email, 'secret_verified' => true]]);
+
+        $this->get('/verify');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('<span class="glyphicon glyphicon-log-in" aria-hidden="true"></span> Verify</button>');
     }
 
     /**

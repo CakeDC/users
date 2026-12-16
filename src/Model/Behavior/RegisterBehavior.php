@@ -22,6 +22,7 @@ use CakeDC\Users\Exception\TokenExpiredException;
 use CakeDC\Users\Exception\UserAlreadyActiveException;
 use CakeDC\Users\Exception\UserNotFoundException;
 use CakeDC\Users\Model\Entity\User;
+use CakeDC\Users\Utility\ReservedUsernames;
 use DateTime;
 
 /**
@@ -212,7 +213,33 @@ class RegisterBehavior extends BaseTokenBehavior
             $validator = $this->emailValidator($validator, $validateEmail);
         }
 
-        return $validator;
+        return $this->reservedUsernameValidator($validator);
+    }
+
+    /**
+     * Checks if a username is listed in Users.Registration.reservedUsernames
+     *
+     * @param string $username Username to check
+     * @return bool
+     * @see \CakeDC\Users\Utility\ReservedUsernames::isReserved()
+     */
+    public function isReservedUsername(string $username): bool
+    {
+        return ReservedUsernames::isReserved($username);
+    }
+
+    /**
+     * Reserved username validator
+     *
+     * @param \Cake\Validation\Validator $validator Validator instance.
+     * @return \Cake\Validation\Validator
+     */
+    protected function reservedUsernameValidator(Validator $validator): Validator
+    {
+        return $validator->add('username', 'reservedUsername', [
+            'rule' => fn(mixed $value): bool => !is_scalar($value) || !$this->isReservedUsername((string)$value),
+            'message' => __d('cake_d_c/users', 'This username is not allowed'),
+        ]);
     }
 
     /**

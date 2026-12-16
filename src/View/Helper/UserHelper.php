@@ -112,6 +112,54 @@ class UserHelper extends Helper
     }
 
     /**
+     * Login link. The login page is public, so the link is displayed without checking permissions
+     * unless the 'allowed' option says otherwise
+     *
+     * @param string|null $message login message info.
+     * @param array $options Array with option data. Extra options include 'redirect' (bool)
+     * to return to the current page after login
+     * @return string
+     */
+    public function login(?string $message = null, array $options = []): string
+    {
+        $url = UsersUrl::actionUrl('login');
+        $title = empty($message) ? __d('cake_d_c/users', 'Login') : $message;
+
+        $redirect = empty($options['redirect']) ? null : $this->getRedirectAfterLogin();
+        if ($redirect !== null) {
+            $url['?'] = ['redirect' => $redirect];
+        }
+        unset($options['redirect']);
+        $options += ['allowed' => true];
+
+        return $this->AuthLink->link($title, $url, $options);
+    }
+
+    /**
+     * Url to return to after login. Only pages loaded with GET outside the Users controller are used,
+     * the login page keeps the redirect it already has
+     *
+     * @return string|null
+     */
+    protected function getRedirectAfterLogin(): ?string
+    {
+        $request = $this->getView()->getRequest();
+        if (UsersUrl::checkActionOnRequest('login', $request)) {
+            $redirect = $request->getQuery('redirect');
+
+            return is_string($redirect) && $redirect !== '' ? $redirect : null;
+        }
+        if (UsersUrl::isUsersController($request) || !$request->is('get')) {
+            return null;
+        }
+
+        $uri = $request->getUri();
+        $query = $uri->getQuery();
+
+        return $query ? $uri->getPath() . '?' . $query : $uri->getPath();
+    }
+
+    /**
      * Logout link
      *
      * @param string|null $message logout message info.
@@ -141,6 +189,7 @@ class UserHelper extends Helper
         $profileUrl = Configure::read('Users.Profile.route');
         $title = $identity['first_name'] ?? null;
         $title = $title ?: ($identity['username'] ?? null);
+        $title = $title ?: ($identity['email'] ?? null);
         $title = is_array($title) ? '-' : (string)$title;
         $label = __d(
             'cake_d_c/users',

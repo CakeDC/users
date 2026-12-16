@@ -57,6 +57,27 @@ We recommend the use of [Bootstrap Social](http://lipis.github.io/bootstrap-soci
 
 The user must be allowed to access the urls "/link-social/[provider]" and "/callback-link-social/[provider]".
 
+Login link
+-----------------
+
+It allows to add a login link anywhere in the app. By default the link is always displayed, permissions are not checked. Use the `allowed` option to hide it, for example in a menu:
+
+```php
+echo $this->User->login(null, ['allowed' => !$this->getRequest()->getAttribute('identity')]);
+```
+
+```php
+echo $this->User->login();
+
+// custom title and html options
+echo $this->User->login('Sign In', ['class' => 'btn']);
+
+// return to the current page (path and query string) after login
+echo $this->User->login(null, ['redirect' => true]);
+```
+
+`redirect` is a boolean, a URL given there is not used as the target. No redirect is added on the pages of the Users controller (the login page keeps the one it already has) or on pages not loaded with GET. After login it is only followed when the user can access that page, and the social login buttons do not carry it.
+
 Logout link
 -----------------
 
@@ -86,7 +107,8 @@ Note `$this->User->link()` is deprecated, use `$this->AuthLink->link()` instead.
 Welcome and profile link
 -----------------
 
-It displays a welcome message for the user including the name and a link to the profile page
+It displays a welcome message for the user including the name and a link to the profile page.
+The name is the first name of the user, or the username if there is no first name, or the email if there is neither.
 
 ```php
 echo $this->User->welcome();
