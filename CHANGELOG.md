@@ -3,6 +3,7 @@ Changelog
 Releases for CakePHP 6
 -------------
 * Unreleased
+  * Security fix: a password reset request for an unknown or inactive account redirects to the login page, as for an existing one. The different response told which accounts exist
   * The `users password_email` command shows a console error for an unknown user, instead of a stack trace
   * `PasswordBehavior::resetToken()` returns `null` and sends no email when the user cannot be saved, for example when an application rule of the users table fails. It sent an email with a token that was never stored, then threw a `TypeError` (error 500 on the reset password and resend validation forms)
   * Fix the two-factor verify button showing its icon markup as text in CakePHP 6
