@@ -22,40 +22,60 @@ msgstr ""
 msgid "Please enter a username."
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:89
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:95
 msgid "Superuser added:"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:91
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:97
 msgid "User added:"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:93
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:99
 msgid "Id: {0}"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:94
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:100
 msgid "Username: {0}"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:95
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:101
 msgid "Email: {0}"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:96
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:102
 msgid "Role: {0}"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:97
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:103
 msgid "Password: {0}"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:99
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:105
 msgid "User could not be added:"
 msgstr ""
 
-#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:102
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:108
 msgid "Field: {0} Error: {1}"
+msgstr ""
+
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:138
+msgid "Invalid --data value \"{0}\", use field=value"
+msgstr ""
+
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:141
+msgid "Field \"{0}\" cannot be set with --data"
+msgstr ""
+
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:144
+msgid "Unknown field \"{0}\" in --data"
+msgstr ""
+
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:147
+msgid "Field \"{0}\" is a JSON column and cannot be set with --data"
+msgstr ""
+
+#: ./vendor/cakedc/users/src/Command/Logic/CreateUserTrait.php:150
+msgid "Field \"{0}\" is not accessible in the user entity"
 msgstr ""
 
 #: ./vendor/cakedc/users/src/Command/Logic/UpdateUserTrait.php:29

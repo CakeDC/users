@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace CakeDC\Users\Command\Logic;
 
 use Cake\Console\ConsoleOptionParser;
+use Cake\Console\Exception\StopException;
 use Cake\ORM\Locator\LocatorAwareTrait;
+use Cake\ORM\Table;
 use Cake\Utility\Text;
 
 trait CreateUserTrait
@@ -38,6 +40,10 @@ trait CreateUserTrait
                 'password' => ['short' => 'p', 'help' => 'The password for the new user'],
                 'email' => ['short' => 'e', 'help' => 'The email for the new user'],
                 'role' => ['short' => 'r', 'help' => 'The role for the new user'],
+                'data' => [
+                    'multiple' => true,
+                    'help' => 'Extra field for the new user as field=value, can be repeated',
+                ],
             ]);
     }
 
@@ -76,6 +82,7 @@ trait CreateUserTrait
             'password' => $password,
             'active' => 1,
         ];
+        $user += $this->parseDataOption($UsersTable);
 
         $userEntity = $UsersTable->newEntity($user);
         $userEntity->is_superuser = empty($template['is_superuser']) ?
@@ -100,7 +107,52 @@ trait CreateUserTrait
             collection($userEntity->getErrors())->each(function ($error, $field): void {
                 $this->io->out(__d('cake_d_c/users', 'Field: {0} Error: {1}', $field, implode(',', $error)));
             });
+
+            throw new StopException('The user was not saved', static::CODE_ERROR);
         }
+    }
+
+    /**
+     * Parses the `--data field=value` options into extra user fields.
+     *
+     * Aborts the command on malformed entries, on fields managed by the command and on
+     * fields that would be dropped: unknown columns or not accessible in the entity.
+     *
+     * @param \Cake\ORM\Table $usersTable Users table.
+     * @return array<string, string>
+     */
+    protected function parseDataOption(Table $usersTable): array
+    {
+        // The fields of the command, and the ones the plugin manages itself
+        $reserved = [
+            'id', 'username', 'email', 'password', 'role', 'is_superuser', 'active',
+            'api_token', 'token', 'token_expires', 'secret', 'secret_verified', 'activation_date',
+            'tos_date', 'login_token', 'login_token_date', 'additional_data', 'lockout_time',
+            'last_login', 'token_send_requested',
+        ];
+        $entity = $usersTable->newEmptyEntity();
+        $data = [];
+        foreach ((array)$this->args->getArrayOption('data') as $entry) {
+            [$field, $value] = explode('=', $entry, 2) + [1 => null];
+            if ($field === '' || $value === null) {
+                $this->io->abort(__d('cake_d_c/users', 'Invalid --data value "{0}", use field=value', $entry));
+            }
+            if (in_array($field, $reserved, true)) {
+                $this->io->abort(__d('cake_d_c/users', 'Field "{0}" cannot be set with --data', $field));
+            }
+            if (!$usersTable->getSchema()->hasColumn($field)) {
+                $this->io->abort(__d('cake_d_c/users', 'Unknown field "{0}" in --data', $field));
+            }
+            if ($usersTable->getSchema()->getColumnType($field) === 'json') {
+                $this->io->abort(__d('cake_d_c/users', 'Field "{0}" is a JSON column and cannot be set with --data', $field));
+            }
+            if (!$entity->isPatchable($field)) {
+                $this->io->abort(__d('cake_d_c/users', 'Field "{0}" is not accessible in the user entity', $field));
+            }
+            $data[$field] = $value;
+        }
+
+        return $data;
     }
 
     /**
