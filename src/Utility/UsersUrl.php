@@ -119,6 +119,11 @@ class UsersUrl
     {
         $urls = self::getDefaultConfigUrls();
         foreach ($urls as $configKey => $url) {
+            $parentKey = substr($configKey, 0, (int)strrpos($configKey, '.'));
+            // Do not turn a disabled (false) authenticator back into an array
+            if (str_starts_with($configKey, 'Auth.Authenticators.') && Configure::read($parentKey) === false) {
+                continue;
+            }
             if (!Configure::check($configKey)) {
                 Configure::write($configKey, $url);
             }

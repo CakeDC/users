@@ -383,4 +383,23 @@ class UsersUrlTest extends TestCase
         $actual = UsersUrl::checkActionOnRequest($action, $request);
         $this->assertSame($expected, $actual);
     }
+
+    /**
+     * Test that setupConfigUrls does not re-enable authenticators set to false
+     *
+     * @return void
+     */
+    public function testSetupConfigUrlsKeepsDisabledAuthenticators(): void
+    {
+        $names = ['Form', 'Cookie', 'SocialPendingEmail'];
+        foreach ($names as $name) {
+            Configure::write("Auth.Authenticators.$name", false);
+        }
+
+        UsersUrl::setupConfigUrls();
+
+        foreach ($names as $name) {
+            $this->assertFalse(Configure::read("Auth.Authenticators.$name"), $name);
+        }
+    }
 }
