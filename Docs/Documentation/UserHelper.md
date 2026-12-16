@@ -6,7 +6,7 @@ The User Helper has some methods that may be needed if you want to improve your 
 Setup
 ---------------
 
-Enable the Helper in `src/view/AppView.php`:
+Enable the Helper in `src/View/AppView.php`:
 ```php
 class AppView extends View
 {
@@ -26,6 +26,19 @@ You can use the helper included with the plugin to create Facebook/Twitter butto
 In templates
 ```php
 echo $this->User->socialLogin($provider); //provider is 'facebook', 'twitter', etc
+```
+
+The button reads "Sign in with Facebook". Use the `label` option to change the text before the provider name, or `title` to replace the whole text:
+
+```php
+echo $this->User->socialLogin('facebook', ['label' => 'Continue with']);
+echo $this->User->socialLogin('facebook', ['title' => 'Use my Facebook account']);
+```
+
+To display the buttons of all the configured providers, as the login page does, use `socialLoginList()`. It returns an array, empty when `Users.Social.login` is disabled, and accepts the same options per provider:
+
+```php
+echo implode(' ', $this->User->socialLoginList(['facebook' => ['title' => 'Use my Facebook account']]));
 ```
 
 We recommend the use of [Bootstrap Social](http://lipis.github.io/bootstrap-social/) in order to automatically apply styles to buttons. Anyway you can always add your own style to the buttons.
@@ -71,17 +84,25 @@ Logout link
 It allows to add a logout link anywhere in the app.
 
 ```php
-$this->User->logout();
+echo $this->User->logout();
 ```
 
 RBAC link
 -----------------
 
-This function validates if you have access to a link and it displays it based on that.
+To display a link only when the user has access to it, use the [AuthLinkHelper](AuthLinkHelper.md). Load it in `src/View/AppView.php`:
 
 ```php
-$this->User->link();
+$this->loadHelper('CakeDC/Users.AuthLink');
 ```
+
+Then, in your templates:
+
+```php
+echo $this->AuthLink->link(__('List Users'), ['action' => 'index']);
+```
+
+Note `$this->User->link()` is deprecated, use `$this->AuthLink->link()` instead.
 
 Welcome and profile link
 -----------------
@@ -90,7 +111,7 @@ It displays a welcome message for the user including the name and a link to the 
 The name is the first name of the user, or the username if there is no first name, or the email if there is neither.
 
 ```php
-$this->User->welcome();
+echo $this->User->welcome();
 ```
 
 reCaptcha
@@ -99,12 +120,20 @@ reCaptcha
 Handles the reCaptcha input display:
 
 ```php
-$this->User->addReCaptchaScript();
-
-$this->User->addReCaptcha();
+echo $this->User->addReCaptcha();
 ```
 
 Note reCaptcha script is added to script block when `addReCaptcha` method is called.
+
+With reCaptcha v3, also use `button()` for the submit button of the form. It adds the class, site key and callback that reCaptcha needs, without them no token is sent:
+
+```php
+echo $this->User->button(__('Submit'));
+```
+
+The callback submits the first form of the page.
+
+In the HTMX rendering of the plugin `button()` adds none of those attributes, the token is sent in a hidden field instead, see [Ajax, JSON & HTMX Responses](AjaxAndHtmx.md).
 
 Password Meter
 --------------

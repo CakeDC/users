@@ -14,6 +14,7 @@ Releases for CakePHP 6
   * `register` ignores the columns managed by the plugin in the request data, such as `active`, `api_token`, `secret`, `token` or `tos_date`
   * `changePassword` saves only the password
   * Add `UserHelper::login()`, a login link that can return to the current page with the `redirect` option
+  * `UserHelper::button()` keeps the `class` option with reCaptcha v3
   * A `register` request without the reCaptcha token is an invalid reCaptcha, not an error 500
   * `Users.reCaptcha.version` can also be the string `'3'`
   * Add `Users.Registration.reservedUsernames`, a list of usernames that can't be chosen on registration. Social signups get a numeric suffix instead
