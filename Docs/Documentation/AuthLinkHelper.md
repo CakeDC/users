@@ -45,8 +45,10 @@ In templates
 Before and After
 -----------------
 
-The link method allow you to add two additional parameters in the options array.
-Those two parameters are `before` and `after` to quickly inject some html code in the link, like icons etc
+The link method accepts three additional options:
+
+- `before` and `after`: HTML printed before and after the `<a>` element, for example an icon. They are not escaped, so do not put user data in them without `h()`.
+- `allowed`: `true` always displays the link, `false` never displays it. By default (`null`) the permissions are checked.
 
 ```php
 echo $this->AuthLink->link(__d('cake_d_c/users', 'List Users'), ['action' => 'index'], ['before' => '<i class="fas fa-list"></i>']);

@@ -85,12 +85,18 @@ reCaptcha
 Handles the reCaptcha input display:
 
 ```php
-$this->User->addReCaptchaScript();
-
 echo $this->User->addReCaptcha();
 ```
 
 Note reCaptcha script is added to script block when `addReCaptcha` method is called.
+
+With reCaptcha v3, also use `button()` for the submit button of the form. It adds the class, site key and callback that reCaptcha needs, without them no token is sent:
+
+```php
+echo $this->User->button(__('Submit'));
+```
+
+The callback submits the first form of the page.
 
 Password Meter
 --------------
