@@ -2,6 +2,8 @@ Changelog
 =========
 Releases for CakePHP 4.5
 ------------------------
+* 13.1.2
+  * Preserve an existing user's role when linking a social account for the first time
 * 13.1.1
   * Security fix: escape user names in the profile page and the HTML account emails
   * Security fix: print the link of a social account in the profile page only when it is http or https
