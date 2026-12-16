@@ -33,7 +33,7 @@ Stopping an event only prevents the remaining listeners from running, except for
 
 | Constant | Name | Dispatched | Subject | Data | Result |
 |----------|------|------------|---------|------|--------|
-| `EVENT_BEFORE_LOGIN` | `Users.Authentication.beforeLogin` | When the login or social login action starts, before the authentication result is checked | Controller | none | Array: redirects to it. The user is already authenticated at this point and **stays logged in**, call `$controller->Authentication->logout()` to refuse the login |
+| `EVENT_BEFORE_LOGIN` | `Users.Authentication.beforeLogin` | When the login or social login action starts, before the authentication result is checked | Controller | none | Array: redirects to it. If the credentials were valid the user **stays logged in**, to refuse the login also call `$controller->Authentication->logout()` |
 | `EVENT_AFTER_LOGIN` | `Users.Authentication.afterLogin` | When the login or social login action finds an authenticated user, also if the user was already logged in. Not dispatched for magic link logins | Controller | `user` | Array: redirects to it |
 | `EVENT_AFTER_LOGIN_FAILURE` | `Users.Authentication.afterLoginFailure` | After a failed login attempt | Controller | `result` | Ignored |
 | `EVENT_BEFORE_LOGOUT` | `Users.Authentication.beforeLogout` | Before logging out | Controller | `user` (identity, empty array if nobody is logged in) | Array: redirects to it and the user is **not** logged out |
@@ -53,8 +53,11 @@ Stopping an event only prevents the remaining listeners from running, except for
 I want to add custom logic before user login
 --------------------------------------------
 When adding a custom logic to execute before user login you
-have access to the controller object. The request is already authenticated when the event is dispatched, so to refuse a login call
-`$controller->Authentication->logout()`, a redirect alone does not do it.
+have access to the controller object. Authentication has already run when the event is dispatched, also on GET
+and with wrong credentials, so check `$controller->Authentication->getIdentity()` first.
+
+To refuse a login, call `$controller->Authentication->logout()` **and** set a redirect as result. A redirect alone
+leaves the user logged in, and `logout()` alone still dispatches `afterLogin`.
 
 - Create or update file src/Event/UsersListener.php:
 
