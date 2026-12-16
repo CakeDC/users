@@ -42,6 +42,8 @@ You can disable it by adding this in your config/users.php file:
 ```
 
 The first setting only hides the link of the login page, the second one stops the links from logging users in.
+If you enable the feature again for specific situations, as described in "Enabling", set only `OneTimeLogin.enabled`
+to `false` and keep the authenticator.
 
 How does it work
 ----------------

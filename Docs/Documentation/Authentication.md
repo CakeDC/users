@@ -54,6 +54,7 @@ list of authenticators includes:
 - ``CakeDC/Auth.Cookie``
 - ``CakeDC/Users.Social`` which works with the ``SocialAuthMiddleware``
 - ``CakeDC/Users.SocialPendingEmail``
+- ``CakeDC/Auth.OneTimeToken`` which works with the [magic link](MagicLink.md)
 
 If you enable ``OneTimePasswordAuthenticator.login`` we also load the ``CakeDC/Auth.TwoFactor``
 
@@ -97,7 +98,7 @@ When you disable the ``OneTimeToken`` authenticator, also hide the "Send me a lo
 ```
 
 When you disable ``Social``, also set ``Users.Social.login`` to ``false``. Disable ``Session`` only in applications
-that authenticate every request, such as an API with tokens: without it a login is not kept for the next request.
+that authenticate every request, such as an API with tokens: without it a login is not kept for the next request, unless the "remember me" cookie is set.
 
 Identifiers
 -----------
