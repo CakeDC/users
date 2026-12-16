@@ -19,7 +19,7 @@ The events in this plugin follow these conventions `<Plugin><Category>.<EventNam
 * `Users.Global.afterEmailTokenValidation`
 * `Users.TwoFactor.skipVerify`
 
-The events allow you to inject data into the plugin on the before* plugins and use the data for your
+The events allow you to inject data into the plugin in the before* events and use the data for your
 own business.
 
 Events reference
@@ -29,29 +29,32 @@ The constants are defined in `\CakeDC\Users\UsersPlugin`. "Subject" is what `$ev
 returns and "Data" lists the keys you can read with `$event->getData()`. "Result" is what the plugin
 does with the value you pass to `$event->setResult()`.
 
+Stopping an event only prevents the remaining listeners from running, except for `beforeRegister`.
+
 | Constant | Name | Dispatched | Subject | Data | Result |
 |----------|------|------------|---------|------|--------|
-| `EVENT_BEFORE_LOGIN` | `Users.Authentication.beforeLogin` | When the login or social login action starts, before the authentication result is checked | Controller | none | Array: redirects to it |
-| `EVENT_AFTER_LOGIN` | `Users.Authentication.afterLogin` | After a successful login | Controller | `user` | Array: redirects to it |
+| `EVENT_BEFORE_LOGIN` | `Users.Authentication.beforeLogin` | When the login or social login action starts, before the authentication result is checked | Controller | none | Array: redirects to it. The user is already authenticated at this point and **stays logged in**, call `$controller->Authentication->logout()` to refuse the login |
+| `EVENT_AFTER_LOGIN` | `Users.Authentication.afterLogin` | When the login or social login action finds an authenticated user, also if the user was already logged in. Not dispatched for magic link logins | Controller | `user` | Array: redirects to it |
 | `EVENT_AFTER_LOGIN_FAILURE` | `Users.Authentication.afterLoginFailure` | After a failed login attempt | Controller | `result` | Ignored |
 | `EVENT_BEFORE_LOGOUT` | `Users.Authentication.beforeLogout` | Before logging out | Controller | `user` (identity, empty array if nobody is logged in) | Array: redirects to it and the user is **not** logged out |
 | `EVENT_AFTER_LOGOUT` | `Users.Authentication.afterLogout` | After the session is destroyed | Controller | `user` (identity, empty array if nobody is logged in) | Array: redirects to it. If you set a result, call `$controller->Authentication->logout()` yourself, otherwise the remember me cookie is not cleared |
-| `EVENT_BEFORE_REGISTER` | `Users.Global.beforeRegister` | When the register action is requested (GET and POST) | Controller | `usersTable`, `options`, `userEntity` | Entity: registers the user with its data. Stopped event: redirects to the result |
-| `EVENT_AFTER_REGISTER` | `Users.Global.afterRegister` | After a user registers, or when a social login creates a social account | Controller, or `SocialIdentifier` on social login | `user` | `Response`: returned by the register action. Ignored on social login |
+| `EVENT_BEFORE_REGISTER` | `Users.Global.beforeRegister` | When the register action is requested (GET and POST) | Controller | `usersTable`, `options`, `userEntity` | Entity: registers the user with its data. To redirect instead, call both `$event->stopPropagation()` and `$event->setResult($url)` |
+| `EVENT_AFTER_REGISTER` | `Users.Global.afterRegister` | After a user registers, or when a social login creates a social account that is active immediately | Controller, or `SocialIdentifier` on social login | `user` | `Response`: returned by the register action. Ignored on social login |
 | `EVENT_AFTER_CHANGE_PASSWORD` | `Users.Global.afterResetPassword` | After the password is changed | Controller | `user` | Non-empty array: redirects to it |
 | `EVENT_BEFORE_SOCIAL_LOGIN_USER_CREATE` | `Users.Global.beforeSocialLoginUserCreate` | Before saving the user for a social account not linked yet | `SocialBehavior` | `userEntity`, `data` | Entity: replaces the user to be saved |
 | `EVENT_BEFORE_SOCIAL_LOGIN_REDIRECT` | `Users.Global.beforeSocialLoginRedirect` | Before redirecting to the provider to link a social account | Controller | `location`, `request` | Ignored |
 | `EVENT_SOCIAL_LOGIN_EXISTING_ACCOUNT` | `Users.Global.socialLoginExistingAccount` | When a social login matches an existing social account | `SocialBehavior` | `userEntity`, `data` | Entity: saved and used as the user |
 | `EVENT_ON_EXPIRED_TOKEN` | `Users.Global.onExpiredToken` | When an expired token is validated | Controller | `type` (`email` or `password`) | Non-empty array: redirects to it |
 | `EVENT_AFTER_RESEND_TOKEN_VALIDATION` | `Users.Global.afterResendTokenValidation` | After the validation token is sent again | Controller | none | Non-empty array: redirects to it |
-| `EVENT_AFTER_EMAIL_TOKEN_VALIDATION` | `Users.Global.afterEmailTokenValidation` | After the email token is validated | Controller | `user` | Non-empty array: redirects to it |
-| `EVENT_2FA_SKIP_VERIFY` | `Users.TwoFactor.skipVerify` | Before asking for the one time password | Controller | `user` (from the temporary session) | `true`: skips the verification |
+| `EVENT_AFTER_EMAIL_TOKEN_VALIDATION` | `Users.Global.afterEmailTokenValidation` | After the email token is validated | Controller | `user` (partial: load it again by `id` for other fields) | Non-empty array: redirects to it |
+| `EVENT_2FA_SKIP_VERIFY` | `Users.TwoFactor.skipVerify` | Before asking for the one time password, not dispatched for Webauthn | Controller | `user` (from the temporary session) | `true`: skips the verification |
 
 
 I want to add custom logic before user login
 --------------------------------------------
 When adding a custom logic to execute before user login you
-have access to the controller object. You can use this to perform any checks before the login process starts.
+have access to the controller object. The request is already authenticated when the event is dispatched, so to refuse a login call
+`$controller->Authentication->logout()`, a redirect alone does not do it.
 
 - Create or update file src/Event/UsersListener.php:
 
@@ -156,15 +159,12 @@ class UsersListener implements EventListenerInterface
     public function beforeLogout(\Cake\Event\Event $event)
     {
         $user = $event->getData('user');
-        $controller = $event->getSubject();
 
         //your custom logic
         //$user is an empty array if nobody is logged in
         if (!empty($user)) {
             Cache::delete('dashboard_data_user_' . $user['id']);
         }
-        $controller->Flash->success(__('Some message if you want'));
-
         //If you want to ignore the logout logic you can, just set an url array as result to use as redirect
         //$event->setResult(['plugin' => false, 'controller' => 'Page', 'action' => 'seeYouSoon']);
     }
@@ -220,7 +220,7 @@ class UsersListener implements EventListenerInterface
         //This event is also dispatched on GET, so check the method to not register a user
         //just by opening the register page
         if ($controller->getRequest()->is('post')) {
-            //Use a plain entity, a users table entity with `tos` set makes the registration fail
+            //`password_confirm` is required, and `tos` too when `Users.Tos.required` is enabled
             $newUser = new \Cake\ORM\Entity([
                 'username' => 'forceEventRegister',
                 'email' => 'eventregister@example.com',
@@ -491,8 +491,9 @@ have access to user data and the controller object. You can also
 set a custom http response as result to render a different content
 or perform a custom redirect.
 
-This event is also dispatched when a social login creates a social account. In that case the subject
-is not a controller and the result is ignored.
+This event is also dispatched when a social login creates a social account that is active immediately.
+In that case the subject is not a controller and the result is ignored. An account that still needs
+validation does not dispatch it.
 
 - Create or update file src/Event/UsersListener.php:
 
@@ -793,10 +794,10 @@ class UsersListener implements EventListenerInterface
 $this->getEventManager()->on(new \App\Event\UsersListener());
 ```
 
-I want to skip the two factor verification for some users
----------------------------------------------------------
+I want to skip the one time password verification for some users
+---------------------------------------------------------------
 This event is triggered before asking for the one time password. Set `true` as result to skip the
-verification. See [Two Factor Authenticator](Two-Factor-Authenticator.md#skipping-2fa-verification)
+verification. This event is not dispatched for Webauthn. See [Two Factor Authenticator](Two-Factor-Authenticator.md#skipping-2fa-verification)
 for more details.
 
 - Create or update file src/Event/UsersListener.php:

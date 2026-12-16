@@ -61,7 +61,7 @@ or scenarios by listening to the `UsersPlugin::EVENT_2FA_SKIP_VERIFY` event.
 If the event returns `true`, the verification is skipped, and the user is logged in immediately. 
 The event receives the `user` data as a payload.
 
-**Example: Skipping 2FA based on User Role**
+**Example: Skipping 2FA for some accounts**
 
 In your `src/Application.php` or a dedicated Event Listener:
 
@@ -74,8 +74,8 @@ use CakeDC\Users\UsersPlugin;
 $this->getEventManager()->on(UsersPlugin::EVENT_2FA_SKIP_VERIFY, function (EventInterface $event) {
     $user = $event->getData('user');
 
-    // Check if the user has the 'admin' role
-    if (!empty($user['role']) && $user['role'] === 'admin') {
+    // Only for accounts that can not use a second factor, never for privileged ones
+    if (!empty($user['role']) && $user['role'] === 'service') {
         // Return true to skip the 2FA verification for this user role
         $event->setResult(true);
     }
