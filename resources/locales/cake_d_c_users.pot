@@ -516,6 +516,10 @@ msgstr ""
 msgid "Email not present"
 msgstr ""
 
+#: ./vendor/cakedc/users/src/Model/Behavior/RegisterBehavior.php:198
+msgid "Your email does not match your confirm email. Please try again"
+msgstr ""
+
 #: ./vendor/cakedc/users/src/Model/Table/UsersTable.php:108
 msgid "Your password does not match your confirm password. Please try again"
 msgstr ""
@@ -645,6 +649,10 @@ msgstr ""
 
 #: ./vendor/cakedc/users/templates/Users/change_password.php:17
 msgid "New password"
+msgstr ""
+
+#: ./vendor/cakedc/users/templates/Users/register.php:26
+msgid "Confirm email"
 msgstr ""
 
 #: ./vendor/cakedc/users/templates/Users/change_password.php:25

@@ -179,6 +179,35 @@ class RegisterBehavior extends BaseTokenBehavior
     }
 
     /**
+     * Email confirmation validator
+     *
+     * @param \Cake\Validation\Validator $validator Validator instance.
+     * @param bool $validateEmail true when email needs to be required
+     * @return \Cake\Validation\Validator
+     */
+    protected function emailConfirmValidator(Validator $validator, bool $validateEmail): Validator
+    {
+        // With an optional email, there is nothing to confirm when no email is sent
+        $validator->requirePresence(
+            'email_confirm',
+            fn(array $context): bool => $context['newRecord'] && ($validateEmail || !empty($context['data']['email'])),
+        );
+        if ($validateEmail) {
+            $validator->notBlank('email_confirm', __d('cake_d_c/users', 'This field is required'));
+        }
+        $validator
+            ->add('email_confirm', 'compareWith', [
+                'rule' => ['compareWith', 'email'],
+                'message' => __d(
+                    'cake_d_c/users',
+                    'Your email does not match your confirm email. Please try again',
+                ),
+            ]);
+
+        return $validator;
+    }
+
+    /**
      * Tos validator
      *
      * @param \Cake\Validation\Validator $validator Validator instance.
@@ -196,7 +225,8 @@ class RegisterBehavior extends BaseTokenBehavior
     /**
      * Returns the list of validators
      *
-     * @param array $options Array of options ['validate_email' => true/false, 'use_tos' => true/false]
+     * @param array $options Array of options ['validate_email' => true/false, 'use_tos' => true/false,
+     * 'confirm_password' => true/false (default true), 'confirm_email' => true/false (default false)]
      * @return \Cake\Validation\Validator
      */
     public function getRegisterValidators(array $options): Validator
@@ -205,6 +235,13 @@ class RegisterBehavior extends BaseTokenBehavior
         $useTos = $options['use_tos'] ?? null;
 
         $validator = $this->table->validationRegister(new Validator());
+        if (!($options['confirm_password'] ?? true)) {
+            $validator->remove('password_confirm');
+            $validator->remove('password', 'password_confirm_check');
+        }
+        if ($options['confirm_email'] ?? false) {
+            $validator = $this->emailConfirmValidator($validator, (bool)$validateEmail);
+        }
         if ($useTos) {
             $validator = $this->tosValidator($validator);
         }

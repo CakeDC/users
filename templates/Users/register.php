@@ -30,15 +30,24 @@ use Cake\Core\Configure;
         <?php
         echo $this->Form->control('username', ['label' => __d('cake_d_c/users', 'Username')]);
         echo $this->Form->control('email', ['label' => __d('cake_d_c/users', 'Email')]);
+        if (Configure::read('Users.Registration.confirmEmail')) {
+            echo $this->Form->control('email_confirm', [
+                'required' => (bool)Configure::read('Users.Email.validate'),
+                'type' => 'email',
+                'label' => __d('cake_d_c/users', 'Confirm email'),
+            ]);
+        }
         echo $this->Form->control('password', ['label' => __d('cake_d_c/users', 'Password'), 'id' => 'new-password']);
         if (Configure::read('Users.passwordMeter.enabled')) {
             echo $this->User->addPasswordMeter();
         }
-        echo $this->Form->control('password_confirm', [
-            'required' => true,
-            'type' => 'password',
-            'label' => __d('cake_d_c/users', 'Confirm password')
-        ]);
+        if (Configure::read('Users.Registration.confirmPassword') ?? true) {
+            echo $this->Form->control('password_confirm', [
+                'required' => true,
+                'type' => 'password',
+                'label' => __d('cake_d_c/users', 'Confirm password'),
+            ]);
+        }
         echo $this->Form->control('first_name', ['label' => __d('cake_d_c/users', 'First name')]);
         echo $this->Form->control('last_name', ['label' => __d('cake_d_c/users', 'Last name')]);
         if (Configure::read('Users.Tos.required')) {

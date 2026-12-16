@@ -13,9 +13,12 @@ declare(strict_types=1);
 
 namespace CakeDC\Users\Test\TestCase\Controller\Traits\Integration;
 
+use Cake\Core\Configure;
+use Cake\Event\EventManager;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
+use TestApp\Application;
 
 class RegisterTraitIntegrationTest extends TestCase
 {
@@ -138,5 +141,89 @@ class RegisterTraitIntegrationTest extends TestCase
         $this->get('/users/validate-email');
         $this->assertRedirect(BASE_TEST_PATH . '/login');
         $this->assertFlashMessage('Invalid token or user account already validated');
+    }
+
+    /**
+     * Email confirmation replaces the password confirmation in the form
+     *
+     * @return void
+     */
+    public function testRegisterFormWithConfirmEmailOnly()
+    {
+        $this->setConfirmationConfig(true, false);
+
+        $this->get('/register');
+
+        $this->assertResponseOk();
+        $this->assertResponseRegExp(
+            '/name="email".*<input type="email" name="email_confirm" required="required".*name="password"/s',
+        );
+        $this->assertResponseContains('Confirm email');
+        $this->assertResponseNotContains('name="password_confirm"');
+    }
+
+    /**
+     * The email confirmation field is not shown by default
+     *
+     * @return void
+     */
+    public function testRegisterFormDefaultHasNoConfirmEmail()
+    {
+        $this->get('/register');
+
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('name="email_confirm"');
+        $this->assertResponseContains('name="password_confirm"');
+    }
+
+    /**
+     * The controller applies the confirmation settings on post
+     *
+     * @return void
+     */
+    public function testRegisterPostWithConfirmEmailOnly()
+    {
+        $Table = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $this->setConfirmationConfig(true, false);
+        $this->enableRetainFlashMessages();
+        $this->enableSecurityToken();
+        $data = [
+            'username' => 'user1',
+            'email' => 'use1sample@example.com',
+            'email_confirm' => 'other@example.com',
+            'password' => '123456',
+            'first_name' => '',
+            'last_name' => '',
+            'tos' => '1',
+        ];
+
+        $this->post('/register', $data);
+        $this->assertResponseOk();
+        $this->assertFlashMessage('The user could not be saved');
+        $this->assertResponseContains('Your email does not match your confirm email. Please try again');
+        $this->assertFalse($Table->exists(['username' => 'user1']));
+
+        $data['email_confirm'] = $data['email'];
+        $this->post('/register', $data);
+        $this->assertRedirect(BASE_TEST_PATH . '/login');
+        $this->assertTrue($Table->exists(['username' => 'user1']));
+    }
+
+    /**
+     * Sets the registration confirmation settings once the plugin config is loaded
+     *
+     * @param bool $confirmEmail ask to confirm the email
+     * @param bool $confirmPassword ask to confirm the password
+     * @return void
+     */
+    protected function setConfirmationConfig(bool $confirmEmail, bool $confirmPassword): void
+    {
+        EventManager::instance()->on(
+            Application::EVENT_AFTER_PLUGIN_BOOTSTRAP,
+            function () use ($confirmEmail, $confirmPassword): void {
+                Configure::write('Users.Registration.confirmEmail', $confirmEmail);
+                Configure::write('Users.Registration.confirmPassword', $confirmPassword);
+            },
+        );
     }
 }
