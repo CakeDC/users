@@ -181,6 +181,61 @@ class UserHelperTest extends TestCase
     }
 
     /**
+     * @return array
+     */
+    public static function dataProviderLoginRedirectSkipped(): array
+    {
+        $users = ['plugin' => 'CakeDC/Users', 'controller' => 'Users'];
+
+        return [
+            'login page' => [['url' => '/login', 'params' => $users + ['action' => 'login']], '/login'],
+            'login page keeps its redirect' => [
+                [
+                    'url' => '/login',
+                    'params' => $users + ['action' => 'login'],
+                    'query' => ['redirect' => '/articles'],
+                ],
+                '/login?redirect=%2Farticles',
+            ],
+            'register page' => [['url' => '/register', 'params' => $users + ['action' => 'register']], '/login'],
+            'page rendered by a POST' => [
+                ['url' => '/articles/add', 'environment' => ['REQUEST_METHOD' => 'POST']],
+                '/login',
+            ],
+        ];
+    }
+
+    /**
+     * Pages that make no sense after login are not used as redirect
+     *
+     * @param array $config Request config
+     * @param string $href Expected link url
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('dataProviderLoginRedirectSkipped')]
+    public function testLoginRedirectSkipped(array $config, string $href): void
+    {
+        $this->connectLoginRoute();
+        $this->View->setRequest(new ServerRequest($config));
+
+        $result = $this->User->login(null, ['redirect' => true]);
+
+        $this->assertSame('<a href="' . $href . '">Login</a>', $result);
+    }
+
+    /**
+     * The allowed option wins over the default
+     *
+     * @return void
+     */
+    public function testLoginNotAllowed(): void
+    {
+        $this->connectLoginRoute();
+
+        $this->assertSame('', $this->User->login(null, ['allowed' => false]));
+    }
+
+    /**
      * Connect the login route
      *
      * @return void

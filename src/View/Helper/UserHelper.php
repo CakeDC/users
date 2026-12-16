@@ -125,18 +125,38 @@ class UserHelper extends Helper
         $url = UsersUrl::actionUrl('login');
         $title = empty($message) ? __d('cake_d_c/users', 'Login') : $message;
 
-        if (!empty($options['redirect'])) {
-            $uri = $this->getView()->getRequest()->getUri();
-            $redirect = $uri->getPath();
-            if ($uri->getQuery()) {
-                $redirect .= '?' . $uri->getQuery();
-            }
+        $redirect = empty($options['redirect']) ? null : $this->getRedirectAfterLogin();
+        if ($redirect !== null) {
             $url['?'] = ['redirect' => $redirect];
         }
         unset($options['redirect']);
         $options += ['allowed' => true];
 
         return $this->AuthLink->link($title, $url, $options);
+    }
+
+    /**
+     * Url to return to after login. Only pages loaded with GET outside the Users controller are used,
+     * the login page keeps the redirect it already has
+     *
+     * @return string|null
+     */
+    protected function getRedirectAfterLogin(): ?string
+    {
+        $request = $this->getView()->getRequest();
+        if (UsersUrl::checkActionOnRequest('login', $request)) {
+            $redirect = $request->getQuery('redirect');
+
+            return is_string($redirect) && $redirect !== '' ? $redirect : null;
+        }
+        if (UsersUrl::isUsersController($request) || !$request->is('get')) {
+            return null;
+        }
+
+        $uri = $request->getUri();
+        $query = $uri->getQuery();
+
+        return $query ? $uri->getPath() . '?' . $query : $uri->getPath();
     }
 
     /**
