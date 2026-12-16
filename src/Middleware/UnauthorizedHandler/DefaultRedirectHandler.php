@@ -145,11 +145,11 @@ class DefaultRedirectHandler extends CakeRedirectHandler
         if (Configure::read('debug')) {
             $request = $options['request'] ?? null;
             $uri = $request?->getUri();
-            $unauthorizedUrl = __d('cake_d_c/users', 'Location = {0}', $uri);
+            $unauthorizedUrl = ' ' . __d('cake_d_c/users', 'Location = {0}', $uri);
         }
 
         return $message + [
-            'message' => __d('cake_d_c/users', 'You are not authorized to access that location.') . ' ' . $unauthorizedUrl,
+            'message' => __d('cake_d_c/users', 'You are not authorized to access that location.') . $unauthorizedUrl,
             'key' => 'flash',
             'element' => 'flash/error',
             'params' => [],
