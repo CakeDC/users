@@ -2,8 +2,13 @@ Changelog
 =========
 Releases for CakePHP 4.5
 ------------------------
-* 13.2.0
+* 13.1.2
   * Preserve an existing user's role when linking a social account for the first time
+* 13.1.1
+  * Security fix: escape user names in the profile page and the HTML account emails
+  * Security fix: print the link of a social account in the profile page only when it is http or https
+  * Apps overriding those templates should apply the same changes
+  * Fix the `password_email` command, it created the token but did not send the email
 * 13.1.0
   * Backport: add finder to pull user correctly on reset password
 * 13.0.0
