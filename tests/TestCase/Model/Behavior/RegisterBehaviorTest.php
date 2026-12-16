@@ -640,6 +640,31 @@ class RegisterBehaviorTest extends TestCase
     }
 
     /**
+     * With an optional email, the confirmation is only required when an email is sent
+     *
+     * @return void
+     */
+    public function testRegisterConfirmEmailWithoutEmail(): void
+    {
+        $data = [
+            'username' => 'testuser',
+            'password' => 'password',
+            'password_confirm' => 'password',
+        ];
+        $options = ['validate_email' => false, 'confirm_email' => true];
+        $user = $this->Table->newEmptyEntity();
+
+        $result = $this->Table->getBehavior('Register')->register($user, $data, $options);
+
+        $this->assertNotFalse($result, (string)json_encode($user->getErrors()));
+
+        $user = $this->Table->newEmptyEntity();
+        $data = ['username' => 'testuser2', 'email' => 'testuser2@test.com'] + $data;
+        $this->assertFalse($this->Table->getBehavior('Register')->register($user, $data, $options));
+        $this->assertArrayHasKey('_required', $user->getError('email_confirm'));
+    }
+
+    /**
      * A matching email confirmation allows the registration
      *
      * @return void

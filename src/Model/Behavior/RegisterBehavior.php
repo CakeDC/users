@@ -187,7 +187,11 @@ class RegisterBehavior extends BaseTokenBehavior
      */
     protected function emailConfirmValidator(Validator $validator, bool $validateEmail): Validator
     {
-        $validator->requirePresence('email_confirm', 'create');
+        // With an optional email, there is nothing to confirm when no email is sent
+        $validator->requirePresence(
+            'email_confirm',
+            fn(array $context): bool => $context['newRecord'] && ($validateEmail || !empty($context['data']['email'])),
+        );
         if ($validateEmail) {
             $validator->notBlank('email_confirm', __d('cake_d_c/users', 'This field is required'));
         }

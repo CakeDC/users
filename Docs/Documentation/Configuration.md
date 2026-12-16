@@ -215,6 +215,13 @@ password still asks to confirm it.
 If you override the `register.php` template, add the `email_confirm` field and hide `password_confirm`
 according to your settings.
 
+If your users table overrides `validationRegister()` or `validationPasswordConfirm()`, keep the rule name
+`password_confirm_check` for the password comparison, or handle `confirmPassword` yourself. Otherwise
+every registration fails with the password mismatch message.
+
+A `Users.Global.beforeRegister` listener that returns an entity must set `email_confirm` in it when
+`confirmEmail` is enabled, only the password is taken from the request.
+
 Authentication and Authorization
 --------------------------------
 
