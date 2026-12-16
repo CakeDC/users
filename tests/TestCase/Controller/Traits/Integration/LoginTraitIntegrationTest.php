@@ -70,7 +70,7 @@ class LoginTraitIntegrationTest extends TestCase
         $this->get('/pages/home');
 
         $this->assertRedirect(BASE_TEST_PATH . '/login?redirect=%2Fpages%2Fhome');
-        $this->assertFlashMessage('You are not authorized to access that location.Location = http://localhost/pages/home');
+        $this->assertFlashMessage('You are not authorized to access that location. Location = http://localhost/pages/home');
     }
 
     /**
