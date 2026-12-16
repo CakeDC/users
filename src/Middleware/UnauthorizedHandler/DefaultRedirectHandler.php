@@ -145,7 +145,7 @@ class DefaultRedirectHandler extends CakeRedirectHandler
         if (Configure::read('debug')) {
             $request = $options['request'] ?? null;
             $uri = $request?->getUri();
-            $unauthorizedUrl = __d('cake_d_c/users', 'Location = {0}', $uri);
+            $unauthorizedUrl = ' ' . __d('cake_d_c/users', 'Location = {0}', $uri);
         }
 
         return $message + [
