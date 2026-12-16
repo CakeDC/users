@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace CakeDC\Users\Test\TestCase;
 
 use Cake\Http\ServerRequest;
+use Cake\Routing\Exception\MissingRouteException;
 use Cake\Routing\Router;
 use Cake\TestSuite\TestCase;
 use CakeDC\Users\UsersPlugin;
@@ -46,11 +47,6 @@ class SocialAccountsRoutesTest extends TestCase
                 ['Facebook', 'reference-1-1234', 'token-1234'],
                 '/accounts/validate/Facebook/reference-1-1234/token-1234',
             ],
-            'resend validation' => [
-                'resendValidation',
-                ['Facebook', 'reference-1-1234'],
-                '/social-accounts/resendValidation/Facebook/reference-1-1234',
-            ],
         ];
     }
 
@@ -78,5 +74,17 @@ class SocialAccountsRoutesTest extends TestCase
         $this->assertSame('SocialAccounts', $params['controller']);
         $this->assertSame($action, $params['action']);
         $this->assertSame($pass, $params['pass']);
+    }
+
+    /**
+     * resendValidation sends an email without authentication or throttling, so the plugin does not route it
+     *
+     * @return void
+     */
+    public function testResendValidationIsNotRouted(): void
+    {
+        $this->expectException(MissingRouteException::class);
+
+        Router::parseRequest(new ServerRequest(['url' => '/social-accounts/resendValidation/Facebook/reference-1-1234']));
     }
 }

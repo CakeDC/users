@@ -45,8 +45,4 @@ if (is_array($oauthPath)) {
     });
 }
 
-$routes->connect('/social-accounts/{action}/*', [
-    'plugin' => 'CakeDC/Users',
-    'controller' => 'SocialAccounts',
-]);
 $routes->connect('/users/{action}/*', UsersUrl::actionRouteParams(null));
