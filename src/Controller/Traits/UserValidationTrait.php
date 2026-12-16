@@ -104,6 +104,11 @@ trait UserValidationTrait
             return null;
         }
         $reference = $this->getRequest()->getData('reference');
+        // One message for every account, a different one would tell which accounts exist
+        $message = __d(
+            'cake_d_c/users',
+            'If the account is valid, the system will send an instructional email to the address on record.',
+        );
         try {
             if (
                 $this->getUsersTable()->getBehavior('Password')->resetToken($reference, [
@@ -118,19 +123,16 @@ trait UserValidationTrait
                 if (!empty($result) && is_array($result)) {
                     return $this->redirect($result);
                 }
-                $this->Flash->success(__d(
-                    'cake_d_c/users',
-                    'Token has been reset successfully. Please check your email.',
-                ));
+                $this->Flash->success($message);
             } else {
                 $this->Flash->error(__d('cake_d_c/users', 'Token could not be reset'));
             }
 
             return $this->redirect(UsersUrl::actionUrl('login'));
-        } catch (UserNotFoundException $ex) {
-            $this->Flash->error(__d('cake_d_c/users', 'User {0} was not found', $reference));
-        } catch (UserAlreadyActiveException $ex) {
-            $this->Flash->error(__d('cake_d_c/users', 'User {0} is already active', $reference));
+        } catch (UserNotFoundException|UserAlreadyActiveException $ex) {
+            $this->Flash->success($message);
+
+            return $this->redirect(UsersUrl::actionUrl('login'));
         } catch (Exception $ex) {
             $this->Flash->error(__d('cake_d_c/users', 'Token could not be reset'));
         }
