@@ -60,6 +60,8 @@ bin/cake users add_user --username=my.new.user --data first_name=John --data las
 The value is everything after the first `=`, so it can contain `=` or be empty. The table validation
 and rules apply as usual. The command stops without creating the user if a field is not a column of the
 users table (for example a typo) or is not accessible in the User entity.
+If the user can not be saved, both commands print the errors and exit with an error code.
+
 The values are always strings, so the command also stops if the field is a JSON column.
 
 The fields of the command and the ones the plugin manages itself cannot be set with `--data`: `id`, `username`,

@@ -109,4 +109,26 @@ class UsersAddSuperuserCommandTest extends TestCase
         $this->assertErrorContains('Field "role" cannot be set with --data');
         $this->assertSame($count, $UsersTable->find()->count());
     }
+
+    /**
+     * A superuser that can not be saved ends with an error code
+     *
+     * @return void
+     */
+    public function testExecuteSaveFails(): void
+    {
+        // The command loads the table with the "Users" alias
+        TableRegistry::getTableLocator()
+            ->get('Users', ['className' => 'CakeDC/Users.Users'])
+            ->rulesChecker()
+            ->add(fn() => false, 'alwaysFails');
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $count = $UsersTable->find()->count();
+
+        $this->exec('cake_d_c/users.users add_superuser --username=data.admin');
+
+        $this->assertExitError();
+        $this->assertOutputContains('User could not be added:');
+        $this->assertSame($count, $UsersTable->find()->count());
+    }
 }

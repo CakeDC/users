@@ -289,6 +289,7 @@ class UsersAddUserCommandTest extends TestCase
         $count = $UsersTable->find()->count();
 
         $this->exec('cake_d_c/users.users add_user --username=data.user --data first_name=John');
+        $this->assertExitError();
         $this->assertOutputContains('User could not be added:');
         $this->assertOutputContains('Field: first_name Error:');
         $this->assertSame($count, $UsersTable->find()->count());

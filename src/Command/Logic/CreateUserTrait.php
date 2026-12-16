@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CakeDC\Users\Command\Logic;
 
 use Cake\Console\ConsoleOptionParser;
+use Cake\Console\Exception\StopException;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\ORM\Table;
 use Cake\Utility\Text;
@@ -106,6 +107,8 @@ trait CreateUserTrait
             collection($userEntity->getErrors())->each(function ($error, $field): void {
                 $this->io->out(__d('cake_d_c/users', 'Field: {0} Error: {1}', $field, implode(',', $error)));
             });
+
+            throw new StopException('The user was not saved', static::CODE_ERROR);
         }
     }
 
