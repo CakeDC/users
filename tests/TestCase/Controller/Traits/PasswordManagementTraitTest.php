@@ -406,14 +406,15 @@ class PasswordManagementTraitTest extends BaseTrait
     {
         Configure::write('Users.Registration.ensureActive', true);
         $user = $this->table->find()->where(['active' => false])->firstOrFail();
-        $this->mockRequestPost();
-        $flash = $this->mockFlash();
+        $this->_mockRequestPost();
+        $this->_mockFlash();
         $this->Trait->getRequest()->expects($this->once())
                 ->method('getData')
                 ->with('reference')
-                ->willReturn($user->username);
-        $flash->expects('set')
-            ->with('If the account is valid, the system will send an instructional email to the address on record.', ['element' => 'success']);
+                ->will($this->returnValue($user->username));
+        $this->Trait->Flash->expects($this->once())
+            ->method('success')
+            ->with('If the account is valid, the system will send an instructional email to the address on record.');
         $this->Trait->expects($this->once())
             ->method('redirect')
             ->with(['action' => 'login']);
