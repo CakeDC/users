@@ -74,7 +74,7 @@ For example, if you want to add the JWT authenticator you must add the following
 
 The ``skipTwoFactorVerify`` option is used to skip the two factor flow for a given authenticator
 
-To disable one of the default authenticators, set it to ``false``. Only ``false`` disables it:
+To disable one of the default authenticators, set it to ``false`` in your ``config/users.php`` file. Only ``false`` disables it:
 
 ```php
 'Auth.Authenticators.Token' => false,
@@ -88,6 +88,16 @@ When you disable the ``Cookie`` authenticator, also hide the "remember me" check
 ```
 
 Disable ``Form`` only when users log in another way, such as social login: the login page keeps showing the username and password fields, but they no longer log anyone in.
+
+When you disable the ``OneTimeToken`` authenticator, also hide the "Send me a login link" link of the login page:
+
+```php
+'Auth.Authenticators.OneTimeToken' => false,
+'OneTimeLogin.enabled' => false,
+```
+
+When you disable ``Social``, also set ``Users.Social.login`` to ``false``. Disable ``Session`` only in applications
+that authenticate every request, such as an API with tokens: without it a login is not kept for the next request.
 
 Identifiers
 -----------

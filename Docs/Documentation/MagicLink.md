@@ -38,7 +38,10 @@ You can disable it by adding this in your config/users.php file:
 
 ```php
  'OneTimeLogin.enabled' => false,
+ 'Auth.Authenticators.OneTimeToken' => false,
 ```
+
+The first setting only hides the link of the login page, the second one stops the links from logging users in.
 
 How does it work
 ----------------
