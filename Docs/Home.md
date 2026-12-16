@@ -241,6 +241,7 @@ I want to
   - [lock a users account after a number of failed password attempts](./Documentation/Authentication.md#account-lockout-policy)
 
 - add custom logic before
+  - [user login](./Documentation/Events.md#i-want-to-add-custom-logic-before-user-login)
   - [user logout](./Documentation/Events.md#i-want-to-add-custom-logic-before-user-logout)
   - [user register](./Documentation/Events.md#i-want-to-add-custom-logic-before-user-register)
   - [linking social account](./Documentation/Events.md#i-want-to-add-custom-logic-before-linking-social-account)
@@ -254,7 +255,12 @@ I want to
     - [sending the token for user validation](./Documentation/Events.md#i-want-to-add-custom-logic-after-sending-the-token-for-user-validation)
     - [user email is validated](./Documentation/Events.md#i-want-to-add-custom-logic-after-user-email-is-validated)
     - [user email is validated to autologin user](./Documentation/Events.md#i-want-to-add-custom-logic-after-user-email-is-validated-to-autologin-user)
+    - [login failure](./Documentation/Events.md#i-want-to-add-custom-logic-after-login-failure)
+    - [an expired token is used](./Documentation/Events.md#i-want-to-add-custom-logic-when-an-expired-token-is-used)
+    - [a social login matches an existing account](./Documentation/Events.md#i-want-to-add-custom-logic-when-a-social-login-matches-an-existing-account)
     - [intercept login action](./Documentation/InterceptLoginAction.md)
+
+- [skip the one time password verification](./Documentation/Events.md#i-want-to-skip-the-one-time-password-verification-for-some-users)
 
 
 Migration guides
