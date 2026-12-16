@@ -391,10 +391,36 @@ class PasswordManagementTraitTest extends BaseTrait
             ->method('error')
             ->with('User 12312312-0000-0000-0000-000000000002 was not found');
 
-        $this->Trait->expects($this->never())
-            ->method('redirect');
-        $actual = $this->Trait->requestResetPassword();
-        $this->assertNull($actual);
+        $this->Trait->expects($this->once())
+            ->method('redirect')
+            ->with(['action' => 'login']);
+        $this->Trait->requestResetPassword();
+    }
+
+    /**
+     * An inactive account gets the same response as an unknown one, and no new token
+     *
+     * @return void
+     */
+    public function testRequestPasswordInactiveUser(): void
+    {
+        Configure::write('Users.Registration.ensureActive', true);
+        $user = $this->table->find()->where(['active' => false])->firstOrFail();
+        $this->mockRequestPost();
+        $flash = $this->mockFlash();
+        $this->Trait->getRequest()->expects($this->once())
+                ->method('getData')
+                ->with('reference')
+                ->willReturn($user->username);
+        $flash->expects('set')
+            ->with('If the account is valid, the system will send an instructional email to the address on record.', ['element' => 'success']);
+        $this->Trait->expects($this->once())
+            ->method('redirect')
+            ->with(['action' => 'login']);
+
+        $this->Trait->requestResetPassword();
+
+        $this->assertSame($user->token, $this->table->get($user->id)->token);
     }
 
     /**
