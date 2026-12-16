@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace CakeDC\Users\Exception;
 
 use Cake\Core\Exception\CakeException;
+use Throwable;
 
 class TokenExpiredException extends CakeException
 {
@@ -22,9 +23,9 @@ class TokenExpiredException extends CakeException
      *
      * @param array|string $message message
      * @param int $code code
-     * @param null $previous previous
+     * @param \Throwable|null $previous previous
      */
-    public function __construct(array|string $message, int $code = 500, null $previous = null)
+    public function __construct(array|string $message, int $code = 500, ?Throwable $previous = null)
     {
         parent::__construct($message, $code, $previous);
     }
