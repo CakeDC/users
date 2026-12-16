@@ -131,4 +131,27 @@ class UsersPasswordEmailCommandTest extends TestCase
         $this->assertErrorContains('User not found');
         $this->assertNoMailSent();
     }
+
+    /**
+     * A token that can not be saved is a console error and no email is sent
+     *
+     * @return void
+     */
+    public function testExecuteSaveFails(): void
+    {
+        // The command loads the table with the "Users" alias
+        TableRegistry::getTableLocator()
+            ->get('Users', ['className' => 'CakeDC/Users.Users'])
+            ->rulesChecker()
+            ->add(fn() => false, 'alwaysFails');
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $userId = '00000000-0000-0000-0000-000000000003';
+
+        $this->exec('cake_d_c/users.users password_email user-3');
+
+        $this->assertExitError();
+        $this->assertErrorContains('The password token could not be generated. Please try again');
+        $this->assertNoMailSent();
+        $this->assertSame('token-3', $UsersTable->get($userId)->token);
+    }
 }
