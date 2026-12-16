@@ -2,6 +2,9 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* Unreleased
+  * Fix the social account validation routes, the validation email failed with a `MissingRouteException`
+  * `SocialAccounts::resendValidation` is not routed by the plugin, as it sends an email without authentication or throttling. Applications that need it can connect their own route
 * 16.1.1
   * Security fix: hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
   * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates
