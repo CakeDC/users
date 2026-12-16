@@ -347,8 +347,9 @@ class UserHelper extends Helper
             $key && (int)Configure::read('Users.reCaptcha.version', 2) === 3
             && !$this->isAjaxHtmxContext()
         ) {
+            $classes = array_filter((array)($options['class'] ?? []));
             $options = array_merge($options, [
-                'class' => 'g-recaptcha',
+                'class' => implode(' ', [...$classes, 'g-recaptcha']),
                 'data-sitekey' => $key,
                 'data-callback' => 'onSubmit',
                 'data-action' => 'submit',

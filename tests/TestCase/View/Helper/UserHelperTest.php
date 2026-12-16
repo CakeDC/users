@@ -279,6 +279,23 @@ class UserHelperTest extends TestCase
         $this->User->addReCaptcha();
     }
 
+    /**
+     * reCaptcha v3 keeps the classes of the caller
+     *
+     * @return void
+     */
+    public function testButtonReCaptchaV3KeepsClass(): void
+    {
+        Configure::write('Users.reCaptcha.key', 'testKey');
+        Configure::write('Users.reCaptcha.version', 3);
+
+        $this->assertStringContainsString('class="btn g-recaptcha"', $this->User->button('test', ['class' => 'btn']));
+        $this->assertStringContainsString(
+            'class="btn btn-primary g-recaptcha"',
+            $this->User->button('test', ['class' => ['btn', 'btn-primary']]),
+        );
+    }
+
     public function testButton(): void
     {
         $title = 'test';

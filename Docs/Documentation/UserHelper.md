@@ -28,6 +28,19 @@ In templates
 echo $this->User->socialLogin($provider); //provider is 'facebook', 'twitter', etc
 ```
 
+The button reads "Sign in with Facebook". Use the `label` option to change the text before the provider name, or `title` to replace the whole text:
+
+```php
+echo $this->User->socialLogin('facebook', ['label' => 'Continue with']);
+echo $this->User->socialLogin('facebook', ['title' => 'Use my Facebook account']);
+```
+
+To display the buttons of all the configured providers, as the login page does, use `socialLoginList()`. It returns an array, empty when `Users.Social.login` is disabled, and accepts the same options per provider:
+
+```php
+echo implode(' ', $this->User->socialLoginList(['facebook' => ['title' => 'Use my Facebook account']]));
+```
+
 We recommend the use of [Bootstrap Social](http://lipis.github.io/bootstrap-social/) in order to automatically apply styles to buttons. Anyway you can always add your own style to the buttons.
 
 Connect Social Account
@@ -97,6 +110,8 @@ echo $this->User->button(__('Submit'));
 ```
 
 The callback submits the first form of the page.
+
+In the HTMX rendering of the plugin `button()` adds none of those attributes, the token is sent in a hidden field instead, see [Ajax, JSON & HTMX Responses](AjaxAndHtmx.md).
 
 Password Meter
 --------------
