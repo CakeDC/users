@@ -658,6 +658,12 @@ class RegisterBehaviorTest extends TestCase
 
         $this->assertNotFalse($result, (string)json_encode($user->getErrors()));
 
+        // The form of the plugin posts both fields, empty
+        $user = $this->Table->newEmptyEntity();
+        $empty = ['username' => 'testuser3', 'email' => '', 'email_confirm' => ''] + $data;
+        $result = $this->Table->getBehavior('Register')->register($user, $empty, $options);
+        $this->assertNotFalse($result, (string)json_encode($user->getErrors()));
+
         $user = $this->Table->newEmptyEntity();
         $data = ['username' => 'testuser2', 'email' => 'testuser2@test.com'] + $data;
         $this->assertFalse($this->Table->getBehavior('Register')->register($user, $data, $options));

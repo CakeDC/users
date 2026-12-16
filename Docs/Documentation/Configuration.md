@@ -216,8 +216,8 @@ If you override the `register.php` template, add the `email_confirm` field and h
 according to your settings.
 
 If your users table overrides `validationRegister()` or `validationPasswordConfirm()`, keep the rule name
-`password_confirm_check` for the password comparison, or handle `confirmPassword` yourself. Otherwise
-every registration fails with the password mismatch message.
+`password_confirm_check` for the password comparison, or handle `confirmPassword` yourself. Otherwise,
+with `confirmPassword` set to `false`, every registration fails with the password mismatch message.
 
 A `Users.Global.beforeRegister` listener that returns an entity must set `email_confirm` in it when
 `confirmEmail` is enabled, only the password is taken from the request.
