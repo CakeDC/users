@@ -235,7 +235,8 @@ class UsersAddUserCommandTest extends TestCase
         $fields = [
             'id', 'username', 'email', 'password', 'role', 'is_superuser', 'active',
             'api_token', 'token', 'token_expires', 'secret', 'secret_verified', 'activation_date',
-            'tos_date', 'login_token', 'login_token_date', 'additional_data',
+            'tos_date', 'login_token', 'login_token_date', 'additional_data', 'lockout_time',
+            'last_login', 'token_send_requested',
         ];
 
         return array_combine($fields, array_map(fn(string $field): array => [$field], $fields));
@@ -290,6 +291,27 @@ class UsersAddUserCommandTest extends TestCase
         $this->exec('cake_d_c/users.users add_user --username=data.user --data first_name=John');
         $this->assertOutputContains('User could not be added:');
         $this->assertOutputContains('Field: first_name Error:');
+        $this->assertSame($count, $UsersTable->find()->count());
+    }
+
+    /**
+     * A JSON column of the application would store the value as a JSON string, so it aborts the command
+     *
+     * @return void
+     */
+    public function testExecuteWithJsonDataField(): void
+    {
+        // The command loads the table with the "Users" alias
+        TableRegistry::getTableLocator()
+            ->get('Users', ['className' => 'CakeDC/Users.Users'])
+            ->getSchema()
+            ->setColumnType('first_name', 'json');
+        $UsersTable = TableRegistry::getTableLocator()->get('CakeDC/Users.Users');
+        $count = $UsersTable->find()->count();
+
+        $this->exec('cake_d_c/users.users add_user --username=data.user --data first_name={"a":1}');
+        $this->assertExitError();
+        $this->assertErrorContains('Field "first_name" is a JSON column and cannot be set with --data');
         $this->assertSame($count, $UsersTable->find()->count());
     }
 

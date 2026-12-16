@@ -124,7 +124,8 @@ trait CreateUserTrait
         $reserved = [
             'id', 'username', 'email', 'password', 'role', 'is_superuser', 'active',
             'api_token', 'token', 'token_expires', 'secret', 'secret_verified', 'activation_date',
-            'tos_date', 'login_token', 'login_token_date', 'additional_data',
+            'tos_date', 'login_token', 'login_token_date', 'additional_data', 'lockout_time',
+            'last_login', 'token_send_requested',
         ];
         $entity = $usersTable->newEmptyEntity();
         $data = [];
@@ -138,6 +139,9 @@ trait CreateUserTrait
             }
             if (!$usersTable->getSchema()->hasColumn($field)) {
                 $this->io->abort(__d('cake_d_c/users', 'Unknown field "{0}" in --data', $field));
+            }
+            if ($usersTable->getSchema()->getColumnType($field) === 'json') {
+                $this->io->abort(__d('cake_d_c/users', 'Field "{0}" is a JSON column and cannot be set with --data', $field));
             }
             if (!$entity->isPatchable($field)) {
                 $this->io->abort(__d('cake_d_c/users', 'Field "{0}" is not accessible in the user entity', $field));

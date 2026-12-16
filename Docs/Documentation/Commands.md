@@ -60,11 +60,12 @@ bin/cake users add_user --username=my.new.user --data first_name=John --data las
 The value is everything after the first `=`, so it can contain `=` or be empty. The table validation
 and rules apply as usual. The command stops without creating the user if a field is not a column of the
 users table (for example a typo) or is not accessible in the User entity.
-The values are always strings, so a field that holds structured data, like a JSON column, cannot be set with `--data`.
+The values are always strings, so the command also stops if the field is a JSON column.
 
 The fields of the command and the ones the plugin manages itself cannot be set with `--data`: `id`, `username`,
 `email`, `password`, `role`, `is_superuser`, `active`, `api_token`, `token`, `token_expires`, `secret`,
-`secret_verified`, `activation_date`, `tos_date`, `login_token`, `login_token_date` and `additional_data`.
+`secret_verified`, `activation_date`, `tos_date`, `login_token`, `login_token_date`, `additional_data`,
+`lockout_time`, `last_login` and `token_send_requested`.
 
 change_api_token
 ----------------
