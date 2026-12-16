@@ -2,6 +2,8 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* Unreleased
+  * Security fix: a password reset request for an unknown or inactive account redirects to the login page, as for an existing one. The different response told which accounts exist
 * 16.1.1
   * Security fix: hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
   * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates
