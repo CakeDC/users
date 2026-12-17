@@ -290,3 +290,11 @@ For example:
         ],
     ],
 ```
+
+Hiding which accounts exist
+---------------------------
+
+The password reset and resend validation email forms give the same message and redirect for every account. The
+response time still differs: the email is sent during the request, so an existing account takes longer to answer.
+If that matters for your application, send the emails from a queue (for example with a custom mail transport) and
+rate limit both forms.
