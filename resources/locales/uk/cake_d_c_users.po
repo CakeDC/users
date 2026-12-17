@@ -798,3 +798,7 @@ msgstr "Під‘єднано до {0}"
 #: View/Helper/UserHelper.php:220
 msgid "Connect with {0}"
 msgstr "Під‘єднати до {0}"
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "Якщо обліковий запис дійсний, система надішле лист з інструкціями на зареєстровану адресу."

@@ -805,3 +805,7 @@ msgstr "متصل ب {0}"
 #: View/Helper/UserHelper.php:220
 msgid "Connect with {0}"
 msgstr "الاتصال ب {0}"
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "إذا كان الحساب صالحاً، فسيرسل النظام رسالة بالتعليمات إلى البريد الإلكتروني المسجل."

@@ -548,15 +548,15 @@ class AjaxIntegrationTest extends TestCase
         $this->assertResponseContains('Invalid reCaptcha');
     }
 
-    public function testHtmxRequestResetPasswordShowsTheMessage(): void
+    public function testHtmxRequestResetPasswordOfUnknownUserGoesToLogin(): void
     {
         $this->enableAjax();
         $this->configRequest(['headers' => self::HTMX_SUBMIT]);
         $this->enableSecurityToken();
         $this->post('/users/request-reset-password', ['reference' => 'unknown-user']);
 
-        $this->assertResponseOk();
-        $this->assertResponseContains('If the account is valid, the system will send an instructional email');
+        $this->assertResponseCode(200);
+        $this->assertHeader('HX-Redirect', 'http://example.com/login');
     }
 
     public function testHtmxLoginFailureShowsTheErrorOnce(): void
@@ -636,7 +636,7 @@ class AjaxIntegrationTest extends TestCase
      *
      * @param string $url Url of the page.
      * @param string|null $userId Logged in user.
-     * @param string $expected Text of the response.
+     * @param string $expected Text of the response, or the url of the HX-Redirect.
      * @return void
      */
     #[DataProvider('htmxFormPagesProvider')]
@@ -658,18 +658,23 @@ class AjaxIntegrationTest extends TestCase
         $this->post($postUrl, $data);
 
         $this->assertResponseOk();
+        if (str_starts_with($expected, 'http')) {
+            $this->assertHeader('HX-Redirect', $expected);
+
+            return;
+        }
         $this->assertResponseContains($expected);
     }
 
     public static function htmxFormPagesProvider(): array
     {
         $userId = '00000000-0000-0000-0000-000000000002';
-        $resetMessage = 'If the account is valid, the system will send an instructional email';
+        $loginUrl = 'http://example.com/login';
 
         return [
             'register' => ['/register?utm_source=news&lang=es', null, 'The user could not be saved'],
             'register, fallback route' => ['/users/register', null, 'The user could not be saved'],
-            'request reset' => ['/users/request-reset-password?lang=es', null, $resetMessage],
+            'request reset' => ['/users/request-reset-password?lang=es', null, $loginUrl],
             'change password' => ['/users/change-password?lang=es', $userId, 'Password could not be changed'],
         ];
     }

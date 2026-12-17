@@ -808,3 +808,7 @@ msgstr "Id: {0}"
 #, fuzzy
 msgid "Connect with {0}"
 msgstr "Id: {0}"
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "Jeśli konto jest prawidłowe, system wyśle wiadomość z instrukcjami na zarejestrowany adres e-mail."

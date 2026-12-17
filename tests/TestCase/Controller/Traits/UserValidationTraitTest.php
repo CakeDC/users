@@ -190,7 +190,7 @@ class UserValidationTraitTest extends BaseTrait
                 ->willReturn('user-3');
 
         $flash->expects('set')
-                ->with('Token has been reset successfully. Please check your email.', ['element' => 'success']);
+                ->with('If the account is valid, the system will send an instructional email to the address on record.', ['element' => 'success']);
         $this->Trait->expects($this->once())
                 ->method('redirect')
                 ->with($this->loginUrl())
@@ -242,8 +242,8 @@ class UserValidationTraitTest extends BaseTrait
                 ->willReturn('user-4');
 
         $flash->expects('set')
-                ->with('User user-4 is already active', ['element' => 'error']);
-        $this->Trait->expects($this->never())
+                ->with('If the account is valid, the system will send an instructional email to the address on record.', ['element' => 'success']);
+        $this->Trait->expects($this->once())
                 ->method('redirect')
                 ->with($this->loginUrl())
                 ->willReturn(new Response());
@@ -265,8 +265,8 @@ class UserValidationTraitTest extends BaseTrait
                 ->willReturn('not-found');
 
         $flash->expects('set')
-                ->with('User not-found was not found', ['element' => 'error']);
-        $this->Trait->expects($this->never())
+                ->with('If the account is valid, the system will send an instructional email to the address on record.', ['element' => 'success']);
+        $this->Trait->expects($this->once())
                 ->method('redirect')
                 ->with($this->loginUrl())
                 ->willReturn(new Response());
