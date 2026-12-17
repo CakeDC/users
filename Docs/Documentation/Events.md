@@ -598,6 +598,10 @@ class UsersListener implements EventListenerInterface
 $this->getEventManager()->on(new \App\Event\UsersListener());
 ```
 
+**Note:** this event is dispatched only for an account pending validation, after its email was sent. A redirect or
+a message that differs from the default one tells the visitor that the account exists and is pending. Do not set
+a result if your application must not reveal that.
+
 I want to add custom logic after user email is validated
 --------------------------------------------------------
 When adding a custom logic to execute after user email is validate

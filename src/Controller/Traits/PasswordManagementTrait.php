@@ -21,6 +21,7 @@ use CakeDC\Users\Exception\UserNotFoundException;
 use CakeDC\Users\Exception\WrongPasswordException;
 use CakeDC\Users\UsersPlugin;
 use Exception;
+use Throwable;
 
 /**
  * Covers the password management: reset, change
@@ -164,6 +165,14 @@ trait PasswordManagementTrait
         }
 
         $reference = $this->getRequest()->getData('reference');
+        if (empty($reference)) {
+            $this->Flash->error(__d('cake_d_c/users', 'There was an error please contact Administrator'));
+
+            return;
+        }
+
+        // From here on, every outcome gets the same answer. A different one, also
+        // on failure, would tell which accounts exist
         try {
             $resetUser = $this->getUsersTable()->getBehavior('Password')->resetToken($reference, [
                 'expiration' => Configure::read('Users.Token.expiration'),
@@ -172,31 +181,20 @@ trait PasswordManagementTrait
                 'ensureActive' => Configure::read('Users.Registration.ensureActive'),
                 'type' => 'password',
             ]);
-            if ($resetUser) {
-                $msg = __d(
-                    'cake_d_c/users',
-                    'If the account is valid, the system will send an instructional email to the address on record.',
-                );
-                $this->Flash->success($msg);
-            } else {
-                $msg = __d('cake_d_c/users', 'There was an error please contact Administrator');
-                $this->Flash->error($msg);
+            if (!$resetUser) {
+                $this->log('Password reset: the token could not be saved');
             }
-
-            return $this->redirect(['action' => 'login']);
         } catch (UserNotFoundException|UserNotActiveException $exception) {
-            $msg = __d(
-                'cake_d_c/users',
-                'If the account is valid, the system will send an instructional email to the address on record.',
-            );
-            $this->Flash->success($msg);
-
-            return $this->redirect(['action' => 'login']);
-        } catch (Exception $exception) {
-            $msg = __d('cake_d_c/users', 'There was an error please contact Administrator');
-            $this->Flash->error($msg);
+            // expected, nothing to send
+        } catch (Throwable $exception) {
             $this->log($exception->getMessage());
         }
+        $this->Flash->success(__d(
+            'cake_d_c/users',
+            'If the account is valid, the system will send an instructional email to the address on record.',
+        ));
+
+        return $this->redirect(['action' => 'login']);
     }
 
     /**

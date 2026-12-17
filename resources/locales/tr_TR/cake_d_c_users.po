@@ -804,3 +804,7 @@ msgstr "Şununla bağlanıldı {0}"
 #: View/Helper/UserHelper.php:220
 msgid "Connect with {0}"
 msgstr "Şununla bağlan {0}"
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "Hesap geçerliyse sistem, kayıtlı adrese talimatları içeren bir e-posta gönderecektir."

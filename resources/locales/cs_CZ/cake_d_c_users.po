@@ -911,3 +911,7 @@ msgid ""
 msgstr ""
 "Zkopírujte prosím následující adresu do svého webového prohlížeče, abyste "
 "aktivovali své přihlášení k sociální síti {0}"
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "Pokud je účet platný, systém odešle e-mail s pokyny na registrovanou adresu."
