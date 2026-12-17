@@ -812,3 +812,7 @@ msgstr "Összekapcsolódva ezzel: {0}"
 #: View/Helper/UserHelper.php:220
 msgid "Connect with {0}"
 msgstr "Kapcsolódás ehhez: {0} "
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "Ha a fiók érvényes, a rendszer útmutatást tartalmazó e-mailt küld a nyilvántartott címre."

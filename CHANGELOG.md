@@ -2,6 +2,9 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* Unreleased
+  * Security fix: a password reset request for an unknown or inactive account redirects to the login page, as for an existing one. The different response told which accounts exist. An email that cannot be sent, an account without email and a user that cannot be saved get the same answer too, and are logged
+  * Security fix: resending the validation email gives the same message and redirect for an unknown, an already active and a pending account. It said which accounts exist. The failures listed above get the same answer here
 * 17.2.1
   * `PasswordBehavior::resetToken()` returns `null` and sends no email when the user cannot be saved, for example when an application rule of the users table fails. It sent an email with a token that was never stored, then threw a `TypeError` (error 500 on the reset password and resend validation forms)
 * 17.2.0
