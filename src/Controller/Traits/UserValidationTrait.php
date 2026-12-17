@@ -19,7 +19,7 @@ use CakeDC\Users\Exception\UserAlreadyActiveException;
 use CakeDC\Users\Exception\UserNotFoundException;
 use CakeDC\Users\UsersPlugin;
 use CakeDC\Users\Utility\UsersUrl;
-use Exception;
+use Throwable;
 
 /**
  * Covers the user validation
@@ -103,11 +103,14 @@ trait UserValidationTrait
             return;
         }
         $reference = $this->getRequest()->getData('reference');
-        // One message for every account, a different one would tell which accounts exist
-        $message = __d(
-            'cake_d_c/users',
-            'If the account is valid, the system will send an instructional email to the address on record.',
-        );
+        if (empty($reference)) {
+            $this->Flash->error(__d('cake_d_c/users', 'Token could not be reset'));
+
+            return null;
+        }
+
+        // From here on, every outcome gets the same answer. A different one, also
+        // on failure, would tell which accounts exist
         try {
             if (
                 $this->getUsersTable()->getBehavior('Password')->resetToken($reference, [
@@ -122,18 +125,19 @@ trait UserValidationTrait
                 if (!empty($result) && is_array($result)) {
                     return $this->redirect($result);
                 }
-                $this->Flash->success($message);
             } else {
-                $this->Flash->error(__d('cake_d_c/users', 'Token could not be reset'));
+                $this->log('Resend validation: the token could not be saved');
             }
-
-            return $this->redirect(UsersUrl::actionUrl('login'));
-        } catch (UserNotFoundException | UserAlreadyActiveException $ex) {
-            $this->Flash->success($message);
-
-            return $this->redirect(UsersUrl::actionUrl('login'));
-        } catch (Exception $ex) {
-            $this->Flash->error(__d('cake_d_c/users', 'Token could not be reset'));
+        } catch (UserNotFoundException | UserAlreadyActiveException $exception) {
+            // expected, nothing to send
+        } catch (Throwable $exception) {
+            $this->log($exception->getMessage());
         }
+        $this->Flash->success(__d(
+            'cake_d_c/users',
+            'If the account is valid, the system will send an instructional email to the address on record.',
+        ));
+
+        return $this->redirect(UsersUrl::actionUrl('login'));
     }
 }

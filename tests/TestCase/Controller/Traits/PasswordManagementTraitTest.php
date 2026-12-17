@@ -367,7 +367,7 @@ class PasswordManagementTraitTest extends BaseTrait
                 ->will($this->returnValue($reference));
         $this->Trait->Flash->expects($this->any())
             ->method('success')
-            ->with('Please check your email to continue with password reset process');
+            ->with('If the account is valid, the system will send an instructional email to the address on record.');
         $this->Trait->requestResetPassword();
         $this->assertNotEquals('xxx', $this->table->get('00000000-0000-0000-0000-000000000002')->token);
     }
