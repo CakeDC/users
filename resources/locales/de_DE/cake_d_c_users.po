@@ -939,3 +939,7 @@ msgid ""
 msgstr ""
 "Bitte kopieren Sie die folgende Adresse in Ihren Web Browser um den Social "
 "Login zu aktivieren {0}"
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "Wenn das Konto gültig ist, sendet das System eine E-Mail mit Anweisungen an die hinterlegte Adresse."

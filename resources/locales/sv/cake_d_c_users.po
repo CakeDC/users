@@ -805,3 +805,7 @@ msgstr "Ansluten med {0}"
 #: View/Helper/UserHelper.php:220
 msgid "Connect with {0}"
 msgstr "Anslut med {0}"
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "Om kontot är giltigt skickar systemet ett e-postmeddelande med instruktioner till den registrerade adressen."

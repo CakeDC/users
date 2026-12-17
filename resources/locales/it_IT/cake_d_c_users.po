@@ -820,3 +820,7 @@ msgstr "Identificatore : {0}"
 #, fuzzy
 msgid "Connect with {0}"
 msgstr "Identificatore : {0}"
+
+#: Controller/Traits/UserValidationTrait.php
+msgid "If the account is valid, the system will send an instructional email to the address on record."
+msgstr "Se l'account è valido, il sistema invierà un'email con le istruzioni all'indirizzo registrato."

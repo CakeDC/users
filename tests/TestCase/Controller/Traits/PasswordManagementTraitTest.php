@@ -367,7 +367,7 @@ class PasswordManagementTraitTest extends BaseTrait
                 ->will($this->returnValue($reference));
         $this->Trait->Flash->expects($this->any())
             ->method('success')
-            ->with('Please check your email to continue with password reset process');
+            ->with('If the account is valid, the system will send an instructional email to the address on record.');
         $this->Trait->requestResetPassword();
         $this->assertNotEquals('xxx', $this->table->get('00000000-0000-0000-0000-000000000002')->token);
     }
@@ -391,10 +391,37 @@ class PasswordManagementTraitTest extends BaseTrait
             ->method('error')
             ->with('User 12312312-0000-0000-0000-000000000002 was not found');
 
-        $this->Trait->expects($this->never())
-            ->method('redirect');
-        $actual = $this->Trait->requestResetPassword();
-        $this->assertNull($actual);
+        $this->Trait->expects($this->once())
+            ->method('redirect')
+            ->with(['action' => 'login']);
+        $this->Trait->requestResetPassword();
+    }
+
+    /**
+     * An inactive account gets the same response as an unknown one, and no new token
+     *
+     * @return void
+     */
+    public function testRequestPasswordInactiveUser(): void
+    {
+        Configure::write('Users.Registration.ensureActive', true);
+        $user = $this->table->find()->where(['active' => false])->firstOrFail();
+        $this->_mockRequestPost();
+        $this->_mockFlash();
+        $this->Trait->getRequest()->expects($this->once())
+                ->method('getData')
+                ->with('reference')
+                ->will($this->returnValue($user->username));
+        $this->Trait->Flash->expects($this->once())
+            ->method('success')
+            ->with('If the account is valid, the system will send an instructional email to the address on record.');
+        $this->Trait->expects($this->once())
+            ->method('redirect')
+            ->with(['action' => 'login']);
+
+        $this->Trait->requestResetPassword();
+
+        $this->assertSame($user->token, $this->table->get($user->id)->token);
     }
 
     /**
