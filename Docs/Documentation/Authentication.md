@@ -114,29 +114,49 @@ Lock a users account after a number of failed password attempts in a certain tim
 To enable this, update your `config/users.php` file with:
 
 ```php
-'Auth.Authenticators.Form.identifier.Authentication.Password.className' => 'CakeDC/Users.PasswordLockout',
-'Auth.PasswordRehash' => [
-    'identifiers' => ['PasswordLockout'],
+'Auth.Authenticators.Form.identifier' => [
+    'Authentication.Password' => [
+        'className' => 'CakeDC/Users.PasswordLockout',
+        'fields' => [
+            'username' => ['username', 'email'],
+            'password' => 'password',
+        ],
+        'resolver' => [
+            'className' => 'Authentication.Orm',
+            'finder' => 'active',
+        ],
+    ],
 ],
 ```
 
-Additionally, you can set the number of attempts until lock, lockout time, time window and more, e.g.:
+> **Note:** Define the whole `identifier` array as shown. A key like `Auth.Authenticators.Form.identifier.Authentication.Password.className` does not work, because the dot in `Authentication.Password` is read as another array level.
+
+The default `Auth.PasswordRehash` configuration also works with this identifier, there is no need to change it. If you set `'Auth.PasswordRehash.identifiers' => ['PasswordLockout']` before, remove it.
+
+Additionally, you can set the number of attempts until lock, lockout time, time window and more, with the `lockoutHandler` option of the identifier, e.g.:
 
 ```php
-'Auth.Authenticators.Form.identifier.Authentication.Password' => [
-    'className' => 'CakeDC/Users.PasswordLockout',
-    'lockoutHandler' => [
-        'timeWindowInSeconds' => 30 * 60, // 30 minutes (default is 15 minutes)
-        'lockoutTimeInSeconds' => 100 * 60, // 100 minutes (default is 30 minutes)
-        'numberOfAttemptsFail' => 4, // default is 6 attempts
-        'failedPasswordAttemptsModel' => 'CakeDC/Users.FailedPasswordAttempts',
-        'userLockoutField' => 'lockout_time', // Field in user entity used to lock the user.
-        'usersModel' => 'Users',
-        'userForeignKeyField' => 'user_id', // Field defined in the 'failed_password_attempts' table as foreignKey of the model Users.
+'Auth.Authenticators.Form.identifier' => [
+    'Authentication.Password' => [
+        'className' => 'CakeDC/Users.PasswordLockout',
+        'fields' => [
+            'username' => ['username', 'email'],
+            'password' => 'password',
+        ],
+        'resolver' => [
+            'className' => 'Authentication.Orm',
+            'finder' => 'active',
+        ],
+        'lockoutHandler' => [
+            'timeWindowInSeconds' => 30 * 60, // 30 minutes (default is 15 minutes)
+            'lockoutTimeInSeconds' => 100 * 60, // 100 minutes (default is 30 minutes)
+            'numberOfAttemptsFail' => 4, // default is 6 attempts
+            'failedPasswordAttemptsModel' => 'CakeDC/Users.FailedPasswordAttempts',
+            'userLockoutField' => 'lockout_time', // Field in user entity used to lock the user.
+            'usersModel' => 'Users',
+            'userForeignKeyField' => 'user_id', // Field defined in the 'failed_password_attempts' table as foreignKey of the model Users.
+        ],
     ],
-],
-'Auth.PasswordRehash' => [
-    'identifiers' => ['PasswordLockout'],
 ],
 ```
 

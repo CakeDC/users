@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace CakeDC\Users\Controller\Component;
 
 use Authentication\Authenticator\ResultInterface;
+use Authentication\Identifier\IdentifierCollection;
 use Cake\Controller\Component;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
@@ -200,7 +201,7 @@ class LoginComponent extends Component
              * @var \Authentication\Identifier\AbstractIdentifier|null $checker
              */
             $checker = $service->identifiers()->get($identifierName);
-            $this->saveRehashedPassword($checker, $request, $user);
+            $this->saveRehashedPassword($checker, $request, $user, $service->getAuthenticationProvider());
         }
 
         // new way to define identifiers, inside the authenticators
@@ -210,47 +211,133 @@ class LoginComponent extends Component
         }
 
         $authenticationProvider = $service->getAuthenticationProvider();
-        if (!$authenticationProvider || !method_exists($authenticationProvider, 'getIdentifier')) {
+        if (!$authenticationProvider) {
             return;
         }
 
-        /** @var \Authentication\Identifier\IdentifierCollection $identifierCollection */
-        $identifierCollection = $authenticationProvider->getIdentifier();
+        $identifierCollection = $this->getIdentifierCollection($authenticationProvider);
+        if ($identifierCollection === null) {
+            return;
+        }
+
         $authenticators = $service->authenticators();
         foreach ($authenticatorNames as $authenticatorName => $identifierName) {
             if ($authenticators->has($authenticatorName) && $authenticators->get($authenticatorName) !== $authenticationProvider) {
                 continue;
             }
 
-            if (!$identifierCollection->has($identifierName)) {
+            $identifierKey = $this->resolveIdentifierName($identifierCollection, (string)$identifierName);
+            if ($identifierKey === null) {
                 Log::warning("Error saving user id $user->id password after rehashing: identifier $identifierName not found for authenticator $authenticatorName. Check your Auth.PasswordRehash.authenticators configuration.");
                 continue;
             }
 
-            /**
-             * @var \Authentication\Identifier\AbstractIdentifier|null $checker
-             */
-            $checker = $identifierCollection->get($identifierName);
-            $this->saveRehashedPassword($checker, $request, $user);
+            $checker = $identifierCollection->get($identifierKey);
+            $this->saveRehashedPassword($checker, $request, $user, $authenticationProvider);
         }
+    }
+
+    /**
+     * Get the identifier collection of the authenticator that authenticated the user.
+     *
+     * Wrapping authenticators like CakeDC\Auth\Authenticator\FormAuthenticator expose the real
+     * authenticator via getBaseAuthenticator() and only proxy getIdentifier() through __call().
+     * The wrapper is unwrapped explicitly instead of relying on is_callable(), which is true for
+     * any method name on a class with __call(). An authenticator that declares getIdentifier()
+     * itself is used as is.
+     *
+     * @param object $authenticator Authenticator that authenticated the user.
+     * @return \Authentication\Identifier\IdentifierCollection|null
+     */
+    protected function getIdentifierCollection(object $authenticator): ?IdentifierCollection
+    {
+        if (!method_exists($authenticator, 'getIdentifier') && method_exists($authenticator, 'getBaseAuthenticator')) {
+            $authenticator = $authenticator->getBaseAuthenticator();
+        }
+        if (!method_exists($authenticator, 'getIdentifier')) {
+            return null;
+        }
+
+        $identifier = $authenticator->getIdentifier();
+
+        return $identifier instanceof IdentifierCollection ? $identifier : null;
+    }
+
+    /**
+     * Find the configured identifier in the collection.
+     *
+     * An identifier is registered without plugin prefix ('Authentication.Password' is loaded as 'Password'),
+     * unless it is declared with another className, then the full name is kept. The names are compared
+     * without the plugin prefix when there is no exact match, so both forms are found.
+     *
+     * @param \Authentication\Identifier\IdentifierCollection $collection Identifier collection.
+     * @param string $identifierName Configured identifier name.
+     * @return string|null Name of the identifier inside the collection, null if not found.
+     */
+    protected function resolveIdentifierName(IdentifierCollection $collection, string $identifierName): ?string
+    {
+        if ($collection->has($identifierName)) {
+            return $identifierName;
+        }
+        [, $alias] = pluginSplit($identifierName);
+        foreach ($collection->loaded() as $loadedName) {
+            [, $loadedAlias] = pluginSplit($loadedName);
+            if ($loadedAlias === $alias) {
+                return $loadedName;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the name of the request field with the password.
+     *
+     * The authenticator reads the request, so its field name is used. It can be different from the
+     * field name of the identifier, which is the one of the users table.
+     *
+     * @param object|null $authenticator Authenticator that authenticated the user.
+     * @param string $default Field name used when the authenticator does not define one.
+     * @return string
+     */
+    protected function getRequestPasswordField(?object $authenticator, string $default): string
+    {
+        if ($authenticator !== null && method_exists($authenticator, 'getBaseAuthenticator')) {
+            $authenticator = $authenticator->getBaseAuthenticator();
+        }
+        if ($authenticator === null || !method_exists($authenticator, 'getConfig')) {
+            return $default;
+        }
+
+        return (string)$authenticator->getConfig('fields.password', $default);
     }
 
     /**
      * @param mixed $checker
      * @param \Cake\Http\ServerRequest $request
      * @param \Cake\Datasource\EntityInterface $user
+     * @param object|null $authenticator Authenticator that authenticated the user.
      * @return void
      */
-    protected function saveRehashedPassword($checker, ServerRequest $request, EntityInterface $user): void
-    {
+    protected function saveRehashedPassword(
+        $checker,
+        ServerRequest $request,
+        EntityInterface $user,
+        ?object $authenticator = null,
+    ): void {
         if (!$checker || method_exists($checker, 'needsPasswordRehash') && !$checker->needsPasswordRehash()) {
             return;
         }
         $passwordField = $checker->getConfig('fields.password', 'password');
-        $password = $request->getData($passwordField);
+        $password = $request->getData($this->getRequestPasswordField($authenticator, $passwordField));
+        $userId = $user->get('id');
+        if (!is_string($password) || $password === '') {
+            Log::warning("Password rehash skipped for user id $userId: password not found in request data");
+
+            return;
+        }
         $user->set($passwordField, $password);
         $user->setDirty('modified');
-        $userId = $user->get('id');
         if (!method_exists($this->getController(), 'getUsersTable')) {
             Log::warning("Error saving user id $userId password after rehashing: getUsersTable method not found");
 

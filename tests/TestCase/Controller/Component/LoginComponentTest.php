@@ -59,4 +59,94 @@ class LoginComponentTest extends TestCase
         $this->controller->setRequest($this->request);
         $this->component->handleLogin(false, false);
     }
+
+    /**
+     * An authenticator with __call() that does not provide getIdentifier() must not break the login,
+     * the password rehash is skipped instead.
+     */
+    public function testGetIdentifierCollectionWithMagicCallAuthenticator()
+    {
+        $authenticator = new class {
+            public function __call(string $name, array $arguments): mixed
+            {
+                throw new \BadMethodCallException("Method $name does not exist");
+            }
+        };
+
+        $method = new \ReflectionMethod($this->component, 'getIdentifierCollection');
+        $this->assertNull($method->invoke($this->component, $authenticator));
+    }
+
+    /**
+     * The CakeDC\Auth FormAuthenticator only proxies getIdentifier() via __call(),
+     * the identifier collection of its base authenticator is used.
+     */
+    public function testGetIdentifierCollectionWithCakeDCFormAuthenticator()
+    {
+        $collection = new \Authentication\Identifier\IdentifierCollection(['Authentication.Password' => []]);
+        $authenticator = new \CakeDC\Auth\Authenticator\FormAuthenticator($collection);
+
+        $method = new \ReflectionMethod($this->component, 'getIdentifierCollection');
+        $this->assertSame($collection, $method->invoke($this->component, $authenticator));
+    }
+
+    public function testResolveIdentifierName()
+    {
+        $collection = new \Authentication\Identifier\IdentifierCollection(['Authentication.Password' => []]);
+        $method = new \ReflectionMethod($this->component, 'resolveIdentifierName');
+
+        $this->assertSame('Password', $method->invoke($this->component, $collection, 'Password'));
+        $this->assertSame('Password', $method->invoke($this->component, $collection, 'Authentication.Password'));
+        $this->assertNull($method->invoke($this->component, $collection, 'Authentication.Token'));
+    }
+
+    /**
+     * An identifier declared with className is registered with its full name
+     */
+    public function testResolveIdentifierNameWithClassName()
+    {
+        $collection = new \Authentication\Identifier\IdentifierCollection([
+            'Authentication.Password' => ['className' => 'CakeDC/Users.PasswordLockout'],
+        ]);
+        $method = new \ReflectionMethod($this->component, 'resolveIdentifierName');
+
+        $this->assertSame('Authentication.Password', $method->invoke($this->component, $collection, 'Password'));
+        $this->assertSame('Authentication.Password', $method->invoke($this->component, $collection, 'Authentication.Password'));
+        $this->assertNull($method->invoke($this->component, $collection, 'Token'));
+    }
+
+    /**
+     * The password must not be changed when the request does not have a usable value
+     *
+     * @dataProvider dataProviderInvalidPasswordData
+     */
+    public function testSaveRehashedPasswordSkippedWithoutPassword(array $data)
+    {
+        $checker = $this->getMockBuilder(\Authentication\Identifier\PasswordIdentifier::class)
+            ->onlyMethods(['needsPasswordRehash'])
+            ->getMock();
+        $checker->expects($this->once())->method('needsPasswordRehash')->willReturn(true);
+        $this->user->clean();
+        $hash = $this->user->get('password');
+
+        $method = new \ReflectionMethod($this->component, 'saveRehashedPassword');
+        $method->invoke($this->component, $checker, $this->request->withParsedBody($data), $this->user);
+
+        $this->assertSame($hash, $this->user->get('password'));
+        $this->assertFalse($this->user->isDirty());
+    }
+
+    /**
+     * Data provider for testSaveRehashedPasswordSkippedWithoutPassword
+     *
+     * @return array
+     */
+    public static function dataProviderInvalidPasswordData(): array
+    {
+        return [
+            'missing' => [[]],
+            'empty' => [['password' => '']],
+            'not a string' => [['password' => ['12345']]],
+        ];
+    }
 }
