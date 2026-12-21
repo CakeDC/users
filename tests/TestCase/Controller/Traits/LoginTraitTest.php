@@ -165,13 +165,7 @@ class LoginTraitTest extends BaseTrait
         $identifierCollection = new IdentifierCollection([]);
         $identifierCollection->set('Password', $passwordIdentifier);
 
-        $formAuthenticator = $this->getMockBuilder(FormAuthenticator::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['getIdentifier'])
-            ->getMock();
-        $formAuthenticator->expects($this->any())
-            ->method('getIdentifier')
-            ->willReturn($identifierCollection);
+        $formAuthenticator = new FormAuthenticator($identifierCollection);
 
         $authenticatorCollection = $this->getMockBuilder(AuthenticatorCollection::class)
             ->disableOriginalConstructor()
@@ -256,7 +250,7 @@ class LoginTraitTest extends BaseTrait
             'component' => 'CakeDC/Users.Login',
             'targetAuthenticator' => FormAuthenticator::class,
             'PasswordRehash' => [
-                'authenticators' => ['Form' => $identifierName],
+                'authenticators' => ['Form' => 'Password'],
             ],
         ];
 
@@ -405,7 +399,7 @@ class LoginTraitTest extends BaseTrait
             'component' => 'CakeDC/Users.Login',
             'targetAuthenticator' => FormAuthenticator::class,
             'PasswordRehash' => [
-                'authenticators' => ['Form' => 'Password'],
+                'authenticators' => ['Form' => $identifierName],
             ],
         ];
 

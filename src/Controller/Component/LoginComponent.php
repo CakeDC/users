@@ -201,7 +201,7 @@ class LoginComponent extends Component
              * @var \Authentication\Identifier\AbstractIdentifier|null $checker
              */
             $checker = $service->identifiers()->get($identifierName);
-            $this->saveRehashedPassword($checker, $request, $user);
+            $this->saveRehashedPassword($checker, $request, $user, $service->getAuthenticationProvider());
         }
 
         // new way to define identifiers, inside the authenticators
@@ -232,11 +232,8 @@ class LoginComponent extends Component
                 continue;
             }
 
-            /**
-             * @var \Authentication\Identifier\AbstractIdentifier|null $checker
-             */
             $checker = $identifierCollection->get($identifierKey);
-            $this->saveRehashedPassword($checker, $request, $user);
+            $this->saveRehashedPassword($checker, $request, $user, $authenticationProvider);
         }
     }
 
@@ -269,8 +266,9 @@ class LoginComponent extends Component
     /**
      * Find the configured identifier in the collection.
      *
-     * Identifiers are registered without plugin prefix ('Authentication.Password' is loaded as 'Password'),
-     * so a configured plugin name like 'Authentication.Password' is resolved to its alias as well.
+     * An identifier is registered without plugin prefix ('Authentication.Password' is loaded as 'Password'),
+     * unless it is declared with another className, then the full name is kept. The names are compared
+     * without the plugin prefix when there is no exact match, so both forms are found.
      *
      * @param \Authentication\Identifier\IdentifierCollection $collection Identifier collection.
      * @param string $identifierName Configured identifier name.
@@ -282,26 +280,64 @@ class LoginComponent extends Component
             return $identifierName;
         }
         [, $alias] = pluginSplit($identifierName);
+        foreach ($collection->loaded() as $loadedName) {
+            [, $loadedAlias] = pluginSplit($loadedName);
+            if ($loadedAlias === $alias) {
+                return $loadedName;
+            }
+        }
 
-        return $alias !== $identifierName && $collection->has($alias) ? $alias : null;
+        return null;
+    }
+
+    /**
+     * Get the name of the request field with the password.
+     *
+     * The authenticator reads the request, so its field name is used. It can be different from the
+     * field name of the identifier, which is the one of the users table.
+     *
+     * @param object|null $authenticator Authenticator that authenticated the user.
+     * @param string $default Field name used when the authenticator does not define one.
+     * @return string
+     */
+    protected function getRequestPasswordField(?object $authenticator, string $default): string
+    {
+        if ($authenticator !== null && method_exists($authenticator, 'getBaseAuthenticator')) {
+            $authenticator = $authenticator->getBaseAuthenticator();
+        }
+        if ($authenticator === null || !method_exists($authenticator, 'getConfig')) {
+            return $default;
+        }
+
+        return (string)$authenticator->getConfig('fields.password', $default);
     }
 
     /**
      * @param mixed $checker
      * @param \Cake\Http\ServerRequest $request
      * @param \Cake\Datasource\EntityInterface $user
+     * @param object|null $authenticator Authenticator that authenticated the user.
      * @return void
      */
-    protected function saveRehashedPassword($checker, ServerRequest $request, EntityInterface $user): void
-    {
+    protected function saveRehashedPassword(
+        $checker,
+        ServerRequest $request,
+        EntityInterface $user,
+        ?object $authenticator = null,
+    ): void {
         if (!$checker || method_exists($checker, 'needsPasswordRehash') && !$checker->needsPasswordRehash()) {
             return;
         }
         $passwordField = $checker->getConfig('fields.password', 'password');
-        $password = $request->getData($passwordField);
+        $password = $request->getData($this->getRequestPasswordField($authenticator, $passwordField));
+        $userId = $user->get('id');
+        if (!is_string($password) || $password === '') {
+            Log::warning("Password rehash skipped for user id $userId: password not found in request data");
+
+            return;
+        }
         $user->set($passwordField, $password);
         $user->setDirty('modified');
-        $userId = $user->get('id');
         if (!method_exists($this->getController(), 'getUsersTable')) {
             Log::warning("Error saving user id $userId password after rehashing: getUsersTable method not found");
 

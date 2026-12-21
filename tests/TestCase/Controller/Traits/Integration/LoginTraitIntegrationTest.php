@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace CakeDC\Users\Test\TestCase\Controller\Traits\Integration;
 
+use Authentication\PasswordHasher\DefaultPasswordHasher;
 use Cake\Core\Configure;
 use Cake\Event\EventManager;
 use Cake\ORM\TableRegistry;
@@ -30,6 +31,7 @@ class LoginTraitIntegrationTest extends TestCase
      */
     protected array $fixtures = [
         'plugin.CakeDC/Users.Users',
+        'plugin.CakeDC/Users.FailedPasswordAttempts',
     ];
 
     /**
@@ -310,5 +312,123 @@ class LoginTraitIntegrationTest extends TestCase
             'password' => '12345',
         ]);
         $this->assertRedirect('/pages/home');
+    }
+
+    /**
+     * Set a password hash that needs to be rehashed (bcrypt with a lower cost than the default).
+     *
+     * @param string $userId User id.
+     * @param string $password Plain password.
+     * @return string The stored hash.
+     */
+    protected function setOutdatedPasswordHash(string $userId, string $password): string
+    {
+        $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 4]);
+        TableRegistry::getTableLocator()
+            ->get('CakeDC/Users.Users')
+            ->updateAll(['password' => $hash], ['id' => $userId]);
+
+        return $hash;
+    }
+
+    /**
+     * Assert that the outdated hash was replaced by a current hash of the same password.
+     *
+     * @param string $userId User id.
+     * @param string $password Plain password.
+     * @param string $oldHash The hash stored before the login.
+     * @return void
+     */
+    protected function assertPasswordRehashed(string $userId, string $password, string $oldHash): void
+    {
+        $hash = TableRegistry::getTableLocator()
+            ->get('CakeDC/Users.Users')
+            ->get($userId)
+            ->get('password');
+        $hasher = new DefaultPasswordHasher();
+
+        $this->assertNotSame($oldHash, $hash, 'The password was not rehashed');
+        $this->assertTrue($hasher->check($password, $hash), 'The user can not log in with the password anymore');
+        $this->assertFalse($hasher->needsRehash($hash));
+    }
+
+    /**
+     * Test that a login with the default configuration rehashes an outdated password hash
+     *
+     * @return void
+     */
+    public function testLoginRehashesPassword()
+    {
+        $userId = '00000000-0000-0000-0000-000000000002';
+        $oldHash = $this->setOutdatedPasswordHash($userId, '12345');
+
+        $this->post('/login', [
+            'username' => 'user-2',
+            'password' => '12345',
+        ]);
+
+        $this->assertRedirect('/pages/home');
+        $this->assertPasswordRehashed($userId, '12345', $oldHash);
+    }
+
+    /**
+     * Test that the password is read with the field name of the authenticator, which can be
+     * different from the field name of the identifier
+     *
+     * @return void
+     */
+    public function testLoginRehashesPasswordWithCustomFormField()
+    {
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function () {
+            Configure::write('Auth.Authenticators.Form.fields', [
+                'username' => 'username',
+                'password' => 'passwd',
+            ]);
+        });
+        $userId = '00000000-0000-0000-0000-000000000002';
+        $oldHash = $this->setOutdatedPasswordHash($userId, '12345');
+
+        $this->post('/login', [
+            'username' => 'user-2',
+            'passwd' => '12345',
+        ]);
+
+        $this->assertRedirect('/pages/home');
+        $this->assertPasswordRehashed($userId, '12345', $oldHash);
+    }
+
+    /**
+     * Test that an identifier declared with className, like the account lockout, is found.
+     * It is registered with its full name 'Authentication.Password'.
+     *
+     * @return void
+     */
+    public function testLoginRehashesPasswordWithIdentifierClassName()
+    {
+        EventManager::instance()->on('TestApp.afterPluginBootstrap', function () {
+            Configure::write('Auth.Authenticators.Form.identifier', [
+                'Authentication.Password' => [
+                    'className' => 'CakeDC/Users.PasswordLockout',
+                    'fields' => [
+                        'username' => ['username', 'email'],
+                        'password' => 'password',
+                    ],
+                    'resolver' => [
+                        'className' => 'Authentication.Orm',
+                        'finder' => 'active',
+                    ],
+                ],
+            ]);
+        });
+        $userId = '00000000-0000-0000-0000-000000000002';
+        $oldHash = $this->setOutdatedPasswordHash($userId, '12345');
+
+        $this->post('/login', [
+            'username' => 'user-2',
+            'password' => '12345',
+        ]);
+
+        $this->assertRedirect('/pages/home');
+        $this->assertPasswordRehashed($userId, '12345', $oldHash);
     }
 }
