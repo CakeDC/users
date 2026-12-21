@@ -250,3 +250,4 @@ Migration guides
 * [4.x to 5.0](Documentation/Migration/4.x-5.0.md)
 * [6.x to 7.0](Documentation/Migration/6.x-7.0.md)
 * [8.x to 9.0](Documentation/Migration/8.x-9.0.md)
+* [16.0 to 16.1](Documentation/Migration/16.0-16.1.md)

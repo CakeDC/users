@@ -2,6 +2,26 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* 16.1.1
+  * Security fix: hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
+  * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates
+  * The mailer no longer changes the hidden fields of the user it receives
+  * Apps with their own `$_hidden`, or with a User entity that does not extend the plugin's, should hide both fields
+  * Security fix: print the link of a social account in the profile page only when it is http or https
+  * Apps overriding the profile template should apply the same check
+* 16.1.0
+  * Escape user names in the profile page and the HTML account emails
+  * Apps overriding those templates should apply the same escaping
+  * Upgrade to web-auth/webauthn-lib 5.3.13 or higher to fix its security advisories; older versions conflict
+  * Declare PHP 8.2, already required by CakePHP 5.3
+  * Webauthn API change for apps that extend `CakeDC\Users\Webauthn` classes: they use `Webauthn\CredentialRecord` instead of `Webauthn\PublicKeyCredentialSource` (see the 16.0 to 16.1 migration guide)
+  * Credentials stored by 16.0 keep working
+  * Webauthn no longer offers the non-standard Ed256 (-260) and Ed512 (-261) algorithms
+  * Webauthn 2FA no longer works inside an iframe of another origin (webauthn-lib 5 rejects cross-origin responses)
+* 16.0.5
+  * Preserve an existing user's role when linking a social account for the first time
+  * Update SimpleCrudTraitIntegrationTest postLink assertions for CakePHP 5.4
+  * Resolve PHPStan errors: remove invalid @use generics, add entity property/type annotations, clean stale baseline entries
 * 16.0.4
   * Fix timing-safe comparison for social account token validation using hash_equals()
   * Reject empty/partial tokens explicitly in SocialAccountBehavior::validateAccount()

@@ -63,7 +63,7 @@ class UsersFixture extends TestFixture
                 'additional_data' => [
                     'webauthn_credentials' => [
                         'MTJiMzc0ODYtOTI5OS00MzMxLWFjMzMtODViMmQ5ODViNmZl' => [
-                            'publicKeyCredentialId' => '12b37486-9299-4331-ac33-85b2d985b6fe',
+                            'publicKeyCredentialId' => 'MTJiMzc0ODYtOTI5OS00MzMxLWFjMzMtODViMmQ5ODViNmZl',
                             'type' => 'public-key',
                             'transports' => [],
                             'attestationType' => 'none',
@@ -71,11 +71,9 @@ class UsersFixture extends TestFixture
                                 'type' => 'Webauthn\TrustPath\EmptyTrustPath',
                             ],
                             'aaguid' => '00000000-0000-0000-0000-000000000000',
-                            //add this when migrated webauthn
                             'credentialPublicKey' => Base64Utility::basicEncode('000000000000000000000000000000000000-9999999999999999999999999999999999999999-XXXXXXXXXXXXX-ZZZZZZZZZZZ'),
                             'userHandle' => Base64Utility::basicEncode('00000000-0000-0000-0000-000000000001'),
                             'counter' => 190,
-                            'otherUI' => null,
                         ],
                     ],
                 ],

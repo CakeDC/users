@@ -22,6 +22,7 @@ use Cake\Utility\Security;
 /**
  * User Entity.
  *
+ * @property string $id
  * @property string $email
  * @property string $role
  * @property string $username
@@ -59,6 +60,8 @@ class User extends Entity
     protected array $_hidden = [
         'additional_data',
         'api_token',
+        'login_token',
+        'login_token_date',
         'password',
         'secret',
         'token',
