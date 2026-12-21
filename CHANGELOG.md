@@ -2,6 +2,11 @@ Changelog
 =========
 Releases for CakePHP 5
 -------------
+* Unreleased
+  * Fix password rehash, it never ran for the default form login. Outdated password hashes are now rewritten on login
+  * Change the default of `Auth.PasswordRehash.authenticators.Form` from `Authentication.Password` to `Password`. Both names work, also when the identifier is declared with another `className`, like the account lockout
+  * The password is read from the request with the field name of the authenticator, and the rehash is skipped when it is missing or empty
+  * Fix the account lockout configuration in the documentation
 * 16.1.1
   * Security fix: hide `login_token` and `login_token_date` when a user is serialized, so apps returning users as JSON do not expose the magic login link
   * The validation and reset password emails only un-hide `token`. Other hidden fields, like `secret` or `additional_data`, are no longer available as view vars in those templates
